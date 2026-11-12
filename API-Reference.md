@@ -36,7 +36,7 @@ In the tables below, **Auth** means:
 1. `POST /api/auth/login` with `username`, `password` and `rememberMe`. It returns an **access token**, a JWT whose lifetime is the *Session expiration* setting (default 24 hours).
 2. Send it on every request as `Authorization: Bearer <token>`.
 3. With `rememberMe`, the server also sets an HttpOnly `refresh_token` cookie scoped to `/api/auth/refresh`. It lasts *Remember me expiration* (default 90 days). `POST /api/auth/refresh` exchanges it for a new access token and **rotates** the cookie. Each device keeps its own session. A client that presents the token it was just given a moment ago, for example after a crash or a race between two requests, still gets a valid answer. Signing out, or revoking the device under `/api/auth/devices`, ends that session.
-4. Where a header can't be sent, such as `<img src>` URLs and SignalR WebSocket upgrades, use a short-lived **image token** from `GET /api/auth/image-token` (valid 15 minutes) as `?token=` (images) or `?access_token=` (SignalR).
+4. Where a header can't be sent, such as `<img src>` URLs and SignalR WebSocket upgrades, use a short-lived **image token** from `GET /api/auth/image-token` (valid 15 minutes) as `?token=` (images) or `?access_token=` (SignalR). The `?token=` form only works on `GET`/`HEAD` of `/api/image/*`, `/api/reader/page`, `/api/reader/stream/page` and `/api/reader/preview/page`; anywhere else it is ignored.
 
 Logins are also locked per account after repeated failures (`429` with `Retry-After`).
 
@@ -54,7 +54,7 @@ OPDS and MCP don't use tokens. Each user has a long random **secret path**, show
 
 | Method | Route | Auth | Purpose | Key parameters |
 |---|---|---|---|---|
-| GET | `/api/auth/status` | public | Whether authentication is on and whether any users exist. With authentication off, also returns the user list for the picker. | |
+| GET | `/api/auth/status` | public | Whether authentication is on and whether any users exist. With authentication off, also returns the user list for the picker (OPDS paths are blank there). | |
 | POST | `/api/auth/login` | public, rate limited | Password sign-in. Returns the access token and user. | body `username`, `password`, `rememberMe` |
 | POST | `/api/auth/select-user` | public | Pick a user when authentication is off. | body `username` |
 | POST | `/api/auth/refresh` | public (cookie) | Rotate the refresh cookie and get a new access token. | cookie `refresh_token` |
@@ -282,8 +282,8 @@ Your own logins for sites that sell chapters with coins. See [Features → Paid 
 
 | Method | Route | Auth | Purpose | Key parameters |
 |---|---|---|---|---|
-| GET | `/api/settings` | user | Server settings. | |
-| PUT | `/api/settings` | Owner | Save server settings. | body `SettingsDto` |
+| GET | `/api/settings` | user | Server settings. Stored passwords come back blank, with `smtpPasswordSet` / `socksProxyPasswordSet` flags. | |
+| PUT | `/api/settings` | Owner | Save server settings. A blank password keeps the stored one. | body `SettingsDto` |
 | GET | `/api/settings/languages` | user | Languages offered by installed sources. | |
 | GET | `/api/settings/content-preferences` | user | Your content preferences. | |
 | PUT | `/api/settings/content-preferences` | user | Save your content preferences. | body `preferredLanguages[]`, `nsfwVisibility` (`AlwaysHide` / `HideByDefault` / `Show`), `downloadAllChapters` |

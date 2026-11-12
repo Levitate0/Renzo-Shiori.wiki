@@ -31,7 +31,7 @@ Only the **Owner** can change these, through **Settings** or `PUT /api/settings`
 | Allowed Origins (CORS) | from `appsettings.json` | Browser origins allowed to call the API from another site, for example a dev server or a separate front end. Changes apply immediately. **On a new install, check this list and replace any entries you don't recognise with your own.** |
 | Session Expiration (hours) | 24 | Lifetime of a sign-in without "remember me". |
 | Remember Me Expiration (days) | 90 | Lifetime of a remembered device. |
-| SMTP Host, Port, Username, Password, From Address, Use TLS | empty, 587, …, TLS on | Outgoing mail, used for password-reset emails. With no host, email is off. **Send test email** checks the settings. |
+| SMTP Host, Port, Username, Password, From Address, Use TLS | empty, 587, …, TLS on | Outgoing mail, used for password-reset emails. With no host, email is off. **Send test email** checks the settings. | Stored passwords (SMTP and SOCKS) are never sent back to the browser: the field shows *Saved — leave blank to keep*, and clearing the username removes the password.
 
 ### Content Preferences
 
@@ -95,7 +95,7 @@ An optional external [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr
 | Setting | Default | Meaning |
 |---|---|---|
 | Enable SOCKS Proxy | off | Send extension traffic (source requests made by the sidecar) through a SOCKS proxy. Requests the server makes itself, such as cover downloads and site-login calls, don't use it. |
-| SOCKS Version | 5 | Shown as 4 or 5, but the extension engine currently always connects with SOCKS5. |
+| SOCKS Version | 5 | 4 or 5. |
 | Host, Port, Username, Password | empty | The proxy's address and optional credentials. |
 
 ### Settings without a UI control
@@ -133,7 +133,8 @@ The file lives in the config directory. Edit it while the container is stopped, 
 | `ThumbCacheFolder` | `<config>/thumbs` | Cover and thumbnail cache. |
 | `CacheCheckInDays` | `7` | Age after which cached thumbnails are re-checked. |
 | `TempFolder` | empty (system temp) | Scratch space for the extension engine and the OPDS page cache. |
-| `AllowedOrigins` | (seed list) | Seeds the Allowed Origins setting on first start only. |
+| `AllowedOrigins` | empty | Seeds the Allowed Origins setting on first start only. |
+| `Mcp:Enabled` | `true` | `false` turns the MCP endpoint off (it answers 404). Read on every request, so no restart is needed. |
 | `Authentication:SessionExpirationHours` / `RememberMeExpirationDays` | `24` / `90` | Seed values for the matching settings. |
 | `FirstTimeSettings:*` | see above | Seeds every server setting on first start. |
 | `JwtSecret` | generated | Signing key for sign-in tokens. Generated on first start; never share it. Changing it signs everyone out. |
@@ -205,7 +206,8 @@ The extension sidecar's own output goes to `renzo-sidecar-jvm.log` in the system
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `PUID` / `PGID` | `99` / `100` | User and group the server runs as. On start, the entrypoint `chown`s `/config` to them and makes it world-writable. |
+| `PUID` / `PGID` | `99` / `100` | User and group the server runs as. On start, the entrypoint changes the owner of anything in `/config` not already `PUID:PGID` and makes sure that user can read and write it. It never loosens or narrows other permissions. |
+| `UMASK` | unset | Optional umask for files the server creates, for example `002` for group-writable files. |
 | `TZ` | container default | Time zone. |
 
 ### Container and sidecar

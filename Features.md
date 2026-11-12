@@ -297,7 +297,7 @@ Which sites are offered is not hard-coded. The list is built from your installed
 Auto-buy uses your own site login and coins to buy a paid chapter **when you open it in the reader**. It never buys chapters ahead of time or in the background.
 
 - Turn it on for your account under **Account → Site Logins → Auto-buy paid chapters**.
-- Override it per series with **Auto-buy**: use the account setting, on, or off *(Manager+)*.
+- Override it per series with the **Auto-buy** button on the series page *(Manager+)*: one click turns it on or off for that series. Clicking it back to match your account setting makes the series follow the account again.
 
 How it buys:
 

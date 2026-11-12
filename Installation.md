@@ -71,7 +71,7 @@ Inside a container, the app uses `/config` and `/series` automatically. It detec
 | `PUID` | `99` | UID the app runs as |
 | `PGID` | `100` | GID the app runs as |
 
-The entrypoint creates that user and group if needed, `chown`s `/config` to them on every start, then runs the server as that user. It does not touch `/series`. Make sure `PUID`/`PGID` can write to your library.
+The entrypoint creates that user and group if needed, makes sure they own `/config` and can read and write it (anything already correct is left alone; set `UMASK` to control the mode of new files), then runs the server as that user. It does not touch `/series`. Make sure `PUID`/`PGID` can write to your library.
 
 The app renames and moves series folders (for example when a title changes, or the library is split per user). If the library lives on a share where directories are not group-writable, those moves fail with `EACCES`. Either run as the user that owns the library, or make its directories group-writable and setgid:
 
@@ -139,4 +139,4 @@ That would then need an end-to-end test on arm64, including a source that needs 
 
 ## Unraid
 
-A community template is in [`unraid/renzo-shiori.xml`](https://github.com/Levitate0/Renzo-Shiori/blob/main/unraid/renzo-shiori.xml). Check that the UID variable it passes is named `PUID`, which is what the entrypoint reads. Then add the memory and pids limits above as **Extra Parameters** (`--memory=16g --pids-limit=6000`).
+A community template is in [`unraid/renzo-shiori.xml`](https://github.com/Levitate0/Renzo-Shiori/blob/main/unraid/renzo-shiori.xml). It passes `PUID`/`PGID`. Add the memory and pids limits above as **Extra Parameters** (`--memory=16g --pids-limit=6000`).
