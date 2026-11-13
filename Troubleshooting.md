@@ -12,6 +12,7 @@ Each section below is a failure mode that has actually happened, what causes it,
 | Engine and queue health | **Status** page, or `GET /api/system/health` (Owner). Shows whether the sidecar is responding, busy workers, heap, browser helper counts, restarts and the last restart reason, plus download queue counts. |
 | Source health | **Sources → Health** tab |
 | Version | `GET /api/system/version` |
+| Slow requests | Any `/api` request taking 2 seconds or more is logged as `Slow request GET /api/… -> 200 in 3.4s` (path, status, time; `(client gave up)` when the app stopped waiting). Query strings are never logged. |
 
 To get more detail in the log, set `Serilog:MinimumLevel:Default` to `Debug` in `<config>/appsettings.json`, or pass `Serilog__MinimumLevel__Default=Debug` as an environment variable, then restart. The sidecar's own output also reaches the server log at Debug level, prefixed `[sidecar]`.
 
@@ -176,6 +177,8 @@ The UI is embedded in the server and extracted to `<config>/wwwroot` when its ha
 **What the server does:** it runs `PRAGMA optimize` on every start and daily.
 
 **What to do after restoring or copying a database:** restart once. To check, `SELECT count(*) FROM sqlite_stat1;` should be non-zero.
+
+**Also:** Browse's 18+ check matches titles case-insensitively. Before 1.6.7 that scanned the whole catalogue on every page (20 seconds or more with a cold disk cache). The server now creates the index `IX_LatestSerie_TitleLower` at startup. If Browse is slow, check that it exists: `SELECT name FROM sqlite_master WHERE name='IX_LatestSerie_TitleLower';`. The `Slow request` log lines show which call is slow.
 
 ## The library won't open on Windows
 

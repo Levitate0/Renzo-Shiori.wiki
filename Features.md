@@ -148,7 +148,7 @@ The **Health** tab rates every source your series use as **Working**, **Struggli
 - today's failures, when it last worked
 - its success rate and average seconds per chapter this week
 
-Failure counts start over when the server restarts. Sources that are not working get a **Migrate** button.
+**Not working** means the source has failed on your series all day without serving a chapter *and* without answering a single chapter check, so the site itself looks gone. A site that still answers but has failed downloads is **Struggling**. Failure counts start over when the server restarts. Sources that are struggling or not working get a **Migrate** button.
 
 When a source stops working, a **red plug icon** appears in the top bar with links to migrate or open the health tab. **Hide for a day** silences it in that browser until another source dies.
 
@@ -202,7 +202,7 @@ Each row can be cancelled, retried, opened on the source, or removed from the li
 - **Fair.** At most *Downloads Per Source* chapters (default 3) download from any one source at once, sources take turns, and within a series chapters go lowest first. One slow site can't block the others.
 - **Retries.** A failing chapter is retried on its source, then moves down to the next source. When every source has failed, it waits 6 hours, then 12, doubling up to a week, before trying again. Use **Retry all** after fixing the cause.
 - **Stalled sources.** If a source delivers nothing for an hour, its waiting chapters are moved to sources that are delivering.
-- **Quality checks.** A chapter whose "pages" turn out to be an ad banner, or contain no images at all, is rejected and taken from another source.
+- **Quality checks.** A chapter whose "pages" turn out to be an ad banner, or contain no images at all, is rejected and taken from another source. A chapter listing far fewer pages than **that same source** usually gives this series is treated as incomplete. Page counts are never compared across sources, because sites slice chapters differently (one may stitch a chapter into ten long images where another lists ninety pages).
 - **Starting point.** Only chapters after each source's **After Ch.** value are downloaded. **Download all chapters** (a content preference) ignores it everywhere; **Download all** on a series ignores it once.
 - **Auto-download new chapters** can be turned off server-wide (for metered connections). Chapters can still be read by streaming.
 
