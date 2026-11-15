@@ -46,7 +46,7 @@ To get more detail in the log, set `Serilog:MinimumLevel:Default` to `Debug` in 
 
 **What the server does (1.6.8+):** every 10 minutes it checks that the browser can run a script on a blank page, and restarts the sidecar if it can't. It also restarts a sidecar that has been up 24 hours while idle, which prevents the wedge, and auto-buy checks the browser itself when a purchase attempt comes back empty.
 
-**Manual check:** inside the container, `POST http://127.0.0.1:9834/webview/script` with `{"url":"about:blank","steps":[{"js":"1+1","timeoutMs":"8000","pollMs":"500"}]}` should answer `"results":["2"]` within a few seconds.
+**Manual check:** call the sidecar's `/webview/script` with `{"url":"about:blank","steps":[{"js":"1+1","timeoutMs":"8000","pollMs":"500"}]}`. It should answer `"results":["2"]` within a few seconds. See [Calling the sidecar by hand](#calling-the-sidecar-by-hand) for how.
 
 ## Sources stop working, searches return nothing, reads fail in bursts
 
@@ -75,6 +75,36 @@ Failed to push network settings … (Cloudflare bypass will be OFF)
 - If it **never starts**: the image must contain `/app/sidecar/AndroidCompat-1.0-all.jar`. A home-built image without it boots, but supports no sources (see [Development](Development#2-sidecar-jar-only-needed-when-the-image-is-built-or-when-the-kotlin-side-changed)). On a non-amd64 host, see [Why amd64 only](Installation#why-amd64-only).
 - If it **restarts often**: read the newest `diagnostics/wedged-*.log` to see what the workers were doing. A common cause is slow DNS (next section) or one very slow site.
 
+## Calling the sidecar by hand
+
+Since 1.6.9 the sidecar only answers requests that carry its per-launch secret (see [Architecture → The sidecar secret](Architecture#the-sidecar-secret)). A plain request gets `401`. A `GET`, or a body that isn't `application/json`, gets `405` or `415`.
+
+The secret is only in the JVM's environment, and it changes every time the sidecar restarts. To call it from inside the container:
+
+1. Open a shell **as the server's user** (`PUID`, 99 by default). Root in the container can't read another user's process environment.
+   ```bash
+   docker exec -it -u 99 renzo-shiori sh
+   ```
+2. Read the secret from the JVM's `/proc/<pid>/environ`:
+   ```bash
+   pid=$(pgrep -f AndroidCompat-1.0-all.jar | head -n1)
+   key=$(tr '\0' '\n' < /proc/$pid/environ | sed -n 's/^RENZO_SIDECAR_SECRET=//p')
+   ```
+3. Send it as `X-Renzo-Sidecar-Key`, with `POST` and `Content-Type: application/json`. The image has no `curl`, so use `python3`:
+   ```bash
+   python3 - "$key" <<'PY'
+   import sys, urllib.request
+   req = urllib.request.Request(
+       "http://127.0.0.1:9834/webview/script",
+       data=b'{"url":"about:blank","steps":[{"js":"1+1","timeoutMs":"8000","pollMs":"500"}]}',
+       headers={"X-Renzo-Sidecar-Key": sys.argv[1], "Content-Type": "application/json"},
+       method="POST")
+   print(urllib.request.urlopen(req, timeout=30).read().decode())
+   PY
+   ```
+
+Don't paste the secret anywhere. It stops working at the next sidecar restart anyway.
+
 ## Everything is slow, and many sources time out together
 
 **Cause, seen in practice:** the container's DNS resolver is dead or slow, so every host lookup costs several seconds. Source calls stack up, workers stay busy, and the watchdog starts restarting the sidecar.
@@ -99,8 +129,8 @@ Failed to push network settings … (Cloudflare bypass will be OFF)
 
 **Notes:**
 
-- Covers from Cloudflare-protected sites are fetched by the server itself, which needs FlareSolverr enabled for those.
-- If a **site login** is behind a captcha, sign in in your own browser and paste the site's session cookie under **Account → Site logins**. Cloudflare's own cookies (`cf_clearance`, `__cf_bm`) are deliberately stripped from pasted cookies; pasting them doesn't get past a challenge.
+- Covers from Cloudflare-protected sites are fetched by the server itself, which needs FlareSolverr enabled for those. Since 1.6.9 a cover is never solved in the built-in browser, so without FlareSolverr such a cover stays blank.
+- If a **site login** is behind a captcha, sign in in your own browser and paste the site's session cookie under **Account → Site logins** (Owner only). Cloudflare's own cookies (`cf_clearance`, `__cf_bm`) are deliberately stripped from pasted cookies; pasting them doesn't get past a challenge.
 - `RENZO_CF_BUILTIN=0` turns the built-in solver off, if you want to rely on FlareSolverr alone.
 
 ## Downloads aren't progressing
@@ -195,6 +225,41 @@ The UI is embedded in the server and extracted to `<config>/wwwroot` when its ha
 **Cause:** a series folder adopted from an existing library contained characters Windows forbids, such as `:`.
 
 **What the server does:** at start-up, it renames such folders, replacing the characters with look-alikes and trimming trailing dots and spaces, and updates the database. It logs `Windows-safe path repair: N series folder(s) renamed, M left alone.` If both the old and new names exist, it leaves them alone and asks you to merge them by hand.
+
+## "Only the owner can …" or 403 after upgrading to 1.6.9
+
+1.6.9 moved several actions up a level. A `403`, or a button that has disappeared, is expected for:
+
+| Action | Now needs |
+|---|---|
+| Installing an extension from an APK file, sideloading one, forcing a reinstall | Owner |
+| Opening or saving an extension's settings | Owner |
+| The ComicVine API key | Owner |
+| Site logins, and with them auto-buy | Owner |
+| Import Series (the setup and import wizard) | Owner |
+| Installing an extension nobody has installed yet | Manager |
+| Inviting or resetting an Admin, making someone an Admin | Owner |
+| MCP `update_settings` and `set_extension_preferences` | Owner |
+
+Everyone can still turn on an extension that is already installed. See [Security](Security).
+
+## "Too many failed attempts" at sign-in
+
+Sign-in locks for 15 minutes after 10 wrong passwords from one address. The lock is per name **and** address, so it only affects the address the failures came from. If many addresses fail together (50 in all), the account is also locked for addresses it has never signed in from; your usual devices still get in. A restart clears every lock.
+
+If every user is locked at once, the server probably sees all clients as one address: your reverse proxy isn't trusted. See [Installation → Reverse proxy](Installation#reverse-proxy).
+
+## A cover never appears
+
+- The server only fetches covers from public internet addresses, at most 20 MB, and checks every redirect. A cover on a LAN or loopback address is refused: `Not fetching the image for … its host is not a public internet address.`
+- Only real image bytes are cached. A URL that answers with a web page is refused: `Not caching the image for … the response is not an image`.
+- A failed cover is left alone for 30 minutes before it is tried again.
+- For Cloudflare-protected covers, see [Cloudflare](#cloudflare-wants-a-person-or-blocks-this-server).
+
+## Backup import is refused
+
+- `That backup is too large to import (…)`: the backup expands past 64 MB, or has more than 20,000 series, 10,000 read chapters in one series, or 500,000 in all.
+- `A backup import is already running for your account.` or `Other backup imports are running.`: wait for it to finish. One import per account runs at a time, and two across the server.
 
 ## Backups and restores
 

@@ -1,6 +1,6 @@
 # API Reference
 
-Renzo Shiori's web UI and [Renzo Hub](https://github.com/Levitate0/Renzo-Hub) both use the same HTTP API, served on port `9833`. This page lists every route the server exposes, grouped by controller, as of version 1.6.5.
+Renzo Shiori's web UI and [Renzo Hub](https://github.com/Levitate0/Renzo-Hub) both use the same HTTP API, served on port `9833`. This page lists every route the server exposes, grouped by controller, as of version 1.6.9.
 
 The API is internal to the project's clients, not a versioned public API. Routes and payloads can change between releases.
 
@@ -11,6 +11,9 @@ The API is internal to the project's clients, not a versioned public API. Routes
 - **Every `/api/*` response is `Cache-Control: no-store`.**
 - **`viewAll=true`** appears on many list endpoints. It only has an effect for an **Owner**, who can then see every user's library. Other users always see their own.
 - Request bodies that fail model binding get a standard `400` validation problem, and the server logs which field failed.
+- **Page sizes are capped.** A larger `count` or `limit` is cut down to the cap: Browse (`/api/serie/latest`) 200, Updates 1000, History 500, the download queue 5000. A negative `start` counts as 0.
+- **A call above your level** answers `403`. Many give a reason, such as `Only the owner can force a reinstall.`
+- **Image and page responses** (`/api/image/*`, the reader's page routes) carry `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; sandbox`. Anything that isn't a real image is served as `application/octet-stream`.
 
 ## Authentication
 
@@ -19,9 +22,9 @@ The API is internal to the project's clients, not a versioned public API. Routes
 | Level | Value | Typical use |
 |---|---|---|
 | User | 0 | Reads and manages their own library |
-| Manager | 1 | Also adds and changes series, manages extension versions, migration and source health |
-| Admin | 2 | Also manages users, deletes series, uninstalls extensions |
-| Owner | 3 | Everything, including server settings. Can view every user's library. |
+| Manager | 1 | Also adds and changes series, installs new extensions, manages extension versions, migration and source health |
+| Admin | 2 | Also manages Users and Managers, deletes series, uninstalls extensions |
+| Owner | 3 | Everything, including server settings, extension APKs and extension settings, site logins, the ComicVine key and the import wizard. Can view every user's library. Only the Owner manages Admins. |
 
 In the tables below, **Auth** means:
 
@@ -31,14 +34,24 @@ In the tables below, **Auth** means:
 - **own library**: the endpoint also checks that the series belongs to the caller (Owners can access any)
 - **rate limited**: the login rate limit applies, 5 requests per minute per IP
 
+The client IP is the connecting address. `X-Forwarded-For` is only used when the request comes from the same machine (loopback), or from an address listed in `ForwardedHeaders:KnownProxies`. See [Configuration](Configuration#appsettingsjson).
+
 ### Authentication on (the normal setup)
 
 1. `POST /api/auth/login` with `username`, `password` and `rememberMe`. It returns an **access token**, a JWT whose lifetime is the *Session expiration* setting (default 24 hours).
 2. Send it on every request as `Authorization: Bearer <token>`.
 3. With `rememberMe`, the server also sets an HttpOnly `refresh_token` cookie scoped to `/api/auth/refresh`. It lasts *Remember me expiration* (default 90 days). `POST /api/auth/refresh` exchanges it for a new access token and **rotates** the cookie. Each device keeps its own session. A client that presents the token it was just given a moment ago, for example after a crash or a race between two requests, still gets a valid answer. Signing out, or revoking the device under `/api/auth/devices`, ends that session.
+   A refresh token that has already been replaced, presented again after that grace, means the token was copied. The server then ends the whole session, and that device has to sign in again.
 4. Where a header can't be sent, such as `<img src>` URLs and SignalR WebSocket upgrades, use a short-lived **image token** from `GET /api/auth/image-token` (valid 15 minutes) as `?token=` (images) or `?access_token=` (SignalR). The `?token=` form only works on `GET`/`HEAD` of `/api/image/*`, `/api/reader/page`, `/api/reader/stream/page` and `/api/reader/preview/page`; anywhere else it is ignored.
 
-Logins are also locked per account after repeated failures (`429` with `Retry-After`).
+Repeated wrong passwords lock sign-in (`429` with `Retry-After`):
+
+- **Per name and address:** 10 failures from one address lock that name for that address for 15 minutes. Someone guessing the Owner's password only locks themselves out.
+- **Per account:** 50 failures from all addresses lock the account for 15 minutes, but only for addresses it has never been used from. An address where the account signed in since the last restart, or that has a live remembered session, still gets in with the right password.
+
+Lockouts are kept in memory, so a restart clears them.
+
+**Older sign-ins end at once** when your password changes (change, reset or set-password link), when your level changes, or when you are deactivated. Access tokens issued before that stop working straight away, not at expiry. `POST /api/auth/change-password` returns a fresh `token` for the device that made the change.
 
 ### Authentication off
 
@@ -46,7 +59,7 @@ When **Settings → Security → Authentication** is off, nobody signs in. A cli
 
 ### OPDS and MCP
 
-OPDS and MCP don't use tokens. Each user has a long random **secret path**, shown on their Account page, and requests under it act as that user. The secret is the credential: treat the URL like a password. An Admin can regenerate it with `POST /api/users/{id}/regenerate-opds`. Below it is written `{secretPath}`.
+OPDS and MCP don't use tokens. Each user has a long random **secret path**, shown on their Account page, and requests under it act as that user. The secret is the credential: treat the URL like a password. The API only ever returns it to its own user; for anyone else the `opdsPath` field is blank. An Admin can regenerate it with `POST /api/users/{id}/regenerate-opds`, which revokes the old path without showing the new one. Below it is written `{secretPath}`.
 
 ---
 
@@ -62,8 +75,8 @@ OPDS and MCP don't use tokens. Each user has a long random **secret path**, show
 | GET | `/api/auth/me` | user | Your profile. | |
 | PUT | `/api/auth/me` | user | Update your avatar, email and preferences. The preferences are a JSON string shared by all clients, so keep keys you don't recognise. | body `avatarBase64`, `avatarContentType`, `removeAvatar`, `email`, `preferences` |
 | GET | `/api/auth/image-token` | user | A 15-minute token for image URLs and SignalR. | |
-| POST | `/api/auth/change-password` | user, rate limited | Change your own password. | body `currentPassword`, `newPassword` |
-| POST | `/api/auth/set-password` | public, rate limited | Set a password from an invite link. | body `username`, `token`, `password` |
+| POST | `/api/auth/change-password` | user, rate limited | Change your own password. Signs out your other devices and returns a fresh `token` for this one. | body `currentPassword`, `newPassword` |
+| POST | `/api/auth/set-password` | public, rate limited | Set a password from an invite or reset link. Also ends remembered sessions. | body `username`, `token`, `password` |
 | POST | `/api/auth/forgot-password` | public, rate limited | Email a one-hour reset link. Always returns the same message, whether or not the address is known. | body `email` |
 | POST | `/api/auth/reset-password` | public, rate limited | Set a new password from a reset link. Also ends remembered sessions. | body `token`, `newPassword` |
 | GET | `/api/auth/devices` | user | Your remembered devices, with the current one flagged. | |
@@ -78,15 +91,17 @@ OPDS and MCP don't use tokens. Each user has a long random **secret path**, show
 
 | Method | Route | Auth | Purpose | Key parameters |
 |---|---|---|---|---|
-| GET | `/api/users` | Admin | List users. | |
+| GET | `/api/users` | Admin | List users. `opdsPath` is blank except on your own row. | |
 | GET | `/api/users/{id}` | Admin | One user. | |
-| POST | `/api/users` | Admin | Create a user without a password, then invite them. Only the Owner can create Admins. | body `username`, `level` |
-| PUT | `/api/users/{id}` | Admin | Change a user's level, active state, avatar or email. Admins can't edit the Owner. Only the Owner can change another Admin. | body `UpdateUserDto` |
+| POST | `/api/users` | Admin | Create a user without a password, then invite them. Only the Owner can create Admins. The name must be a plain folder name (see below). | body `username`, `level` |
+| PUT | `/api/users/{id}` | Admin | Change a user's level, active state, avatar or email. Admins can't edit the Owner. Only the Owner can make someone an Admin, or change another Admin's level, active state, email or avatar. A level change cancels the user's pending invite or reset link and ends their older sign-ins. | body `UpdateUserDto` |
 | DELETE | `/api/users/{id}` | Admin | Delete a user. You can't delete yourself or the Owner. Only the Owner can delete Admins. | |
-| POST | `/api/users/{id}/generate-invite` | Admin | Create an invite (set-password) link. | |
-| POST | `/api/users/{id}/regenerate-opds` | Admin | Give the user a new OPDS/MCP secret path. The old one stops working. | |
+| POST | `/api/users/{id}/generate-invite` | Admin | Create an invite (set-password) link. For an account that already has a password, it is a reset link. Only the Owner can invite or reset an Admin. You can't reset your own password this way (`400`); use change-password. | |
+| POST | `/api/users/{id}/regenerate-opds` | Admin | Give the user a new OPDS/MCP secret path. The old one stops working. The new path is only returned when it is your own. Only the Owner can do this for an Admin. | |
 | POST | `/api/users/first` | public | Create the first account, as Owner. Works only while there are no users. | body `username` |
 | PUT | `/api/users/{id}/claim` | public | Claim an automatically created account as Owner. Works only while there is no Owner. | |
+
+**Usernames** are also the user's library folder. A name must be 3 to 32 characters, and can't contain `/ \ : * ? " < > |`, `..` or control characters, start or end with a space, or end with a dot. It can't differ from another user's name only by case (`409`), and can't match a folder at the top of the library that already holds files (`409`).
 
 ## Series: `/api/serie`
 
@@ -94,7 +109,7 @@ OPDS and MCP don't use tokens. Each user has a long random **secret path**, show
 |---|---|---|---|---|
 | GET | `/api/serie/library` | user | Your library. | `viewAll` |
 | GET | `/api/serie` | user, own library | Series details. | query `id` |
-| POST | `/api/serie` | Manager | Add a series to the library, from the augmented search result. | body `AugmentedResponseDto` (`storageFolderPath`, `series[]`, `categories`, `preferredLanguages`, `startChapter`, `disableJobs`, …) |
+| POST | `/api/serie` | Manager | Add a series to the library, from the augmented search result. A storage folder that would leave the library, or belongs to another user, is refused (`400`). | body `AugmentedResponseDto` (`storageFolderPath`, `series[]`, `categories`, `preferredLanguages`, `startChapter`, `disableJobs`, …) |
 | PATCH | `/api/serie` | Manager | Update a series: sources and their order, toggles and so on. | body `SeriesExtendedDto` |
 | DELETE | `/api/serie` | Admin | Remove a series, and optionally its files. | query `id`, `alsoPhysical` |
 | GET | `/api/serie/chapters` | user, own library | The chapter list, merged across all of the series' sources. | query `seriesId` |
@@ -108,7 +123,7 @@ OPDS and MCP don't use tokens. Each user has a long random **secret path**, show
 | POST | `/api/serie/delete-downloads` | Manager | Delete downloaded files (all, or the listed chapters), keeping the series. | query `seriesId`; body `chapterNumbers` |
 | POST | `/api/serie/check-purchases` | Manager | Check locked chapters against your site logins in the background. | query `seriesId` |
 | GET | `/api/serie/check-purchases` | user | Result of the last purchase check. | query `seriesId` |
-| POST | `/api/serie/auto-buy` | Manager | Per-series auto-buy: `true`, `false`, or `null` to follow your account setting. | query `seriesId`; body `value` |
+| POST | `/api/serie/auto-buy` | Manager | Per-series auto-buy: `true`, `false`, or `null` to follow your account setting. Auto-buy only ever runs on the Owner's series. | query `seriesId`; body `value` |
 | POST | `/api/serie/apply-default-priority` | user | Re-order every one of your series' sources to your default source order. | |
 | PUT | `/api/serie/{id}/category` | user | Move a series to a category; `null` clears it. | body `category` |
 | POST | `/api/serie/recategorize` | Owner | Re-categorise the whole library in the background. | query `dryRun` |
@@ -120,8 +135,8 @@ OPDS and MCP don't use tokens. Each user has a long random **secret path**, show
 | GET | `/api/serie/release-heads` | user | Latest chapter per series since a time, used for new-chapter notifications. | `since` (ISO-8601), `viewAll` |
 | GET | `/api/serie/latest` | user | Browse: the cached catalogue of the latest series across sources. | `start`, `count`, `sourceId`, `keyword`, `genre[]`, `excludeGenre[]`, `viewAll` |
 | GET | `/api/serie/latest/genres` | user | Genre counts for the Browse filter. | |
-| GET | `/api/serie/match/{providerId}` | user | Chapter-matching data for a source link. | |
-| POST | `/api/serie/match` | Manager | Save a chapter match. | body `ProviderMatchDto` |
+| GET | `/api/serie/match/{providerId}` | user, own library | Chapter-matching data for a source link. | |
+| POST | `/api/serie/match` | Manager, own library | Save a chapter match. | body `ProviderMatchDto` |
 
 ## Reader: `/api/reader`
 
@@ -138,11 +153,13 @@ OPDS and MCP don't use tokens. Each user has a long random **secret path**, show
 | POST | `/api/reader/progress` | user, own library | Save reading position. | body `seriesId`, `chapterNumber`, `filename`, `lastReadPage`, `totalPages` |
 | POST | `/api/reader/mark` | user, own library | Mark chapters read or unread. | body `seriesId`, `chapterNumbers[]`, `read` |
 | POST | `/api/reader/bookmark` | user, own library | Bookmark a chapter, or remove the bookmark. | body `seriesId`, `chapterNumber`, `bookmarked` |
-| POST | `/api/reader/auto-buy` | user | Buy the paid chapter on screen, in the background. `dryRun` (Owner only) goes through the steps without buying. | `seriesId`, `chapter`, `dryRun` |
+| POST | `/api/reader/auto-buy` | user | Buy the paid chapter on screen, in the background. Only runs for the Owner's series; for anyone else it answers status `off`, reason `not-owner`. `dryRun` (Owner only) goes through the steps without buying. | `seriesId`, `chapter`, `dryRun` |
 | GET | `/api/reader/auto-buy` | user | Status of that purchase. | `seriesId`, `chapter` |
-| POST | `/api/reader/trim-stream-cache` | user | Drop a series' cached streamed pages, except the listed chapters. | body `seriesId`, `keep[]` |
-| POST | `/api/reader/clear-stream-cache` | user | Clear the streamed-page cache. | |
-| POST | `/api/reader/import-backup` | user | Import reading progress and bookmarks from a Tachiyomi/Mihon/Suwayomi `.tachibk` backup (multipart, up to 200 MB). | form `file` |
+| POST | `/api/reader/trim-stream-cache` | user | Drop a series' cached streamed pages, except the listed chapters. Below Owner, only pages your own reads fetched. | body `seriesId`, `keep[]` |
+| POST | `/api/reader/clear-stream-cache` | user | Clear the streamed-page cache. Below Owner, only pages your own reads fetched; the Owner clears everything. | |
+| POST | `/api/reader/import-backup` | user | Import reading progress and bookmarks from a Tachiyomi/Mihon/Suwayomi `.tachibk` backup into your own library (multipart, see limits below). | form `file` |
+
+**Backup import limits:** the upload is at most 200 MB, and it may expand to at most 64 MB. It may hold at most 20,000 series, 10,000 chapters with read state per series and 500,000 in all. Titles longer than 512 characters are skipped. A backup over a limit gets `400` with the reason. Only one import per account runs at a time, and two across the server; otherwise the answer is `429`.
 
 ## Read state: `/api/read-state`
 
@@ -195,11 +212,11 @@ Collections (formerly "favourites") are per user and can be nested one level, as
 | Method | Route | Auth | Purpose | Key parameters |
 |---|---|---|---|---|
 | GET | `/api/provider/list` | user | All extensions, installed and available. | |
-| POST | `/api/provider/install/{pkgName}` | user | Install an extension from a repository. It is enabled for whoever installs it. | `repoName`, `force` |
-| POST | `/api/provider/install/file` | user | Install an extension from an uploaded APK. | form `file`, `force` |
+| POST | `/api/provider/install/{pkgName}` | Manager | Install an extension from a repository. It is enabled for whoever installs it. `force` (re-download and reinstall over the running build) is Owner only. To use an extension that is already installed, a User calls `my-sources/package` instead. | `repoName`, `force` |
+| POST | `/api/provider/install/file` | Owner | Install an extension from an uploaded APK. | form `file`, `force` |
 | POST | `/api/provider/uninstall/{pkgName}` | Admin | Uninstall an extension. | |
-| GET | `/api/provider/preferences/{pkgName}` | user | An extension's settings. | |
-| POST | `/api/provider/preferences` | user | Save an extension's settings. | body `pkgName`, `preferences[]` |
+| GET | `/api/provider/preferences/{pkgName}` | Owner | An extension's settings. They can hold a source login or API key. | |
+| POST | `/api/provider/preferences` | Owner | Save an extension's settings. They are shared by every user. | body `pkgName`, `preferences[]` |
 | GET | `/api/provider/all-sources` | user | Every installed source, with whether you have it enabled. | |
 | GET | `/api/provider/my-sources` | user | The sources you have enabled. | |
 | POST | `/api/provider/my-sources/{mihonProviderId}` | user | Enable a source for yourself. | |
@@ -214,7 +231,7 @@ Collections (formerly "favourites") are per user and can be nested one level, as
 | GET | `/api/extensions` | Manager | Installed extensions and every version kept locally. | |
 | POST | `/api/extensions/active` | Manager | Switch to another kept version (roll back or forward). Choosing a version other than the newest pins it. | `name`, `version` |
 | POST | `/api/extensions/autoupdate` | Manager | Pin an extension (stop auto-updates) or unpin it. | `name`, `enabled` |
-| POST | `/api/extensions/sideload` | Manager | Install your own APK (up to 100 MB). It is pinned, and its sources are enabled for you. | form `file` |
+| POST | `/api/extensions/sideload` | Owner | Install your own APK (up to 100 MB). It is pinned, and its sources are enabled for you. Loading an APK runs its code on the server, so this is Owner only. | form `file` |
 
 ## Migration: `/api/migrate`
 
@@ -252,7 +269,7 @@ All routes need a signed-in user, and act on that user's own tracker accounts. `
 | POST | `/api/scrobbler/config/{provider}/callback` | Finish an OAuth sign-in with a code (used by native clients). | body `code`, `state`, `codeVerifier` |
 | POST | `/api/scrobbler/config/kitsu/direct` | Connect Kitsu with your Kitsu login. | body `email`, `password` |
 | POST | `/api/scrobbler/config/mangadex/direct` | Connect MangaDex with your personal API client. | body `username`, `password`, `clientId`, `clientSecret` |
-| POST | `/api/scrobbler/config/comicvine/apikey` | Save a ComicVine API key. | body `apiKey` |
+| POST | `/api/scrobbler/config/comicvine/apikey` | Save the ComicVine API key. One key serves every user, so this is **Owner** only. | body `apiKey` |
 | DELETE | `/api/scrobbler/config/{provider}` | Disconnect a tracker. | |
 | GET | `/api/scrobbler/matches` | Which series are matched on which tracker. | |
 | GET | `/api/scrobbler/matches/unmatched` | Series that need matching by hand. | |
@@ -267,16 +284,16 @@ All routes need a signed-in user, and act on that user's own tracker accounts. `
 
 ## Site logins: `/api/site-auth`
 
-Your own logins for sites that sell chapters with coins. See [Features → Paid chapters](Features#paid-and-locked-chapters).
+Logins for sites that sell chapters with coins. See [Features → Paid chapters](Features#paid-and-locked-chapters). The server keeps one browser session per site, shared by everyone, so saving, testing and deleting logins is **Owner** only.
 
 | Method | Route | Auth | Purpose | Key parameters |
 |---|---|---|---|---|
 | GET | `/api/site-auth/sites` | user | Sites, among your installed sources, that you can sign in to. | |
 | GET | `/api/site-auth` | user | Your saved logins. Only metadata; passwords and cookies are never returned. | |
-| POST | `/api/site-auth` | user | Save a username and password, and sign in. | body `provider`, `username`, `password` |
-| POST | `/api/site-auth/cookie` | user | Save a session cookie copied from your browser, for sites whose login has a captcha. | body `provider`, `username`, `cookie` |
-| POST | `/api/site-auth/{id}/login` | user | Sign in again now (test). | |
-| DELETE | `/api/site-auth/{id}` | user | Delete a login. | |
+| POST | `/api/site-auth` | Owner | Save a username and password, and sign in. | body `provider`, `username`, `password` |
+| POST | `/api/site-auth/cookie` | Owner | Save a session cookie copied from your browser, for sites whose login has a captcha. | body `provider`, `username`, `cookie` |
+| POST | `/api/site-auth/{id}/login` | Owner | Sign in again now (test). | |
+| DELETE | `/api/site-auth/{id}` | Owner | Delete a login. | |
 
 ## Settings: `/api/settings`
 
@@ -292,7 +309,7 @@ Your own logins for sites that sell chapters with coins. See [Features → Paid 
 
 ## Setup and import wizard: `/api/setup`
 
-Used by the first-run wizard and the import wizard to bring an existing library on disk into the database.
+Used by the first-run wizard and the import wizard to bring an existing library on disk into the database. Every route needs **Owner**. On a fresh install this still works: before anyone signs in there is no account to check, and the first account is the Owner.
 
 | Method | Route | Purpose | Key parameters |
 |---|---|---|---|
@@ -324,7 +341,7 @@ Used by the first-run wizard and the import wizard to bring an existing library 
 
 | Method | Route | Auth | Purpose |
 |---|---|---|---|
-| GET, POST | `/oauth/{**path}` | public | Forwards tracker OAuth browser callbacks to the OAuth helper inside the container. |
+| GET | `/oauth/{provider}/callback` | public | Forwards a tracker's OAuth browser callback to the OAuth helper inside the container. Nothing else under `/oauth` is forwarded, and the caller can't override the redirect address. |
 
 ## OPDS: `/{secretPath}`
 
@@ -340,7 +357,7 @@ An OPDS 1.2 catalogue for e-readers and comic apps, scoped to the user who owns 
 | GET | `/{secretPath}/category/{base64}`, `/tag/{base64}`, `/source/{base64}` | Series in one category, tag or source (the name is base64-encoded) |
 | GET | `/{secretPath}/series/{seriesId}` | A series: its chapters, or a language picker when it has several |
 | GET | `/{secretPath}/series/{seriesId}/language/{language}` | Chapters in one language |
-| GET | `/{secretPath}/series/{seriesId}/chapter/{base64Filename}` | Download a chapter archive |
+| GET | `/{secretPath}/series/{seriesId}/chapter/{base64Filename}` | Download a chapter archive. Only that series' own chapter files are served. |
 | GET | `/{secretPath}/image/{seriesId}/{base64Filename}/{pageIndex}` | One page, for page streaming (OPDS-PSE) |
 | GET | `/{secretPath}/thumb/{seriesId}`, `/{secretPath}/image/{key}` | Covers and thumbnails |
 | GET, POST | `/{secretPath}/reading-state/{seriesId}/{base64Filename}` | Read and write reading position |
@@ -348,13 +365,16 @@ An OPDS 1.2 catalogue for e-readers and comic apps, scoped to the user who owns 
 
 ## MCP: `/{secretPath}/mcp`
 
-`POST /{secretPath}/mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server (Streamable HTTP, JSON-RPC: `initialize`, `ping`, `tools/list`, `tools/call`). It lets an AI assistant work with the library as the path's owner, and each tool also checks that user's level. The endpoint is always available to anyone holding the secret path. To revoke access, regenerate the path.
+`POST /{secretPath}/mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server (Streamable HTTP, JSON-RPC: `initialize`, `ping`, `tools/list`, `tools/call`). It lets an AI assistant work with the library as the path's owner. Each tool needs the same level as its REST twin, and only acts on that user's own library (the Owner can reach every library). The endpoint is always available to anyone holding the secret path. To revoke access, regenerate the path.
 
 | Minimum level | Tools |
 |---|---|
 | User | `list_series`, `get_series`, `get_latest_series`, `search_series`, `list_search_sources`, `list_extensions`, `list_downloads`, `get_download_metrics`, health tools, `list_jobs`, `get_job_status`, `get_settings`, tracker read tools |
-| Manager | `add_series`, `update_series`, `update_all_series`, `verify_series`, `match_series`, `install_extension`, `set_extension_preferences`, `pause_series_downloads`, `cancel_job`, `enqueue_job` |
-| Admin | `remove_series`, `uninstall_extension`, `update_settings` |
+| Manager | `add_series`, `update_series`, `update_all_series`, `verify_series`, `match_series`, `install_extension` (without `force`), `pause_series_downloads`, `cancel_job`, `enqueue_job` |
+| Admin | `remove_series`, `uninstall_extension` |
+| Owner | `update_settings`, `set_extension_preferences` |
+
+Below Owner, `enqueue_job` only accepts `UpdateAllSeries`, `LibraryScan`, or `GetChapters` for one of your own sources, and `cancel_job` only cancels chapter checks of your own series.
 
 ## Live progress: SignalR `/progress`
 

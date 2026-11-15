@@ -74,6 +74,8 @@ The file name matters: the Dockerfile points `RENZO_SIDECAR_JAR` at `/app/sideca
 
 `build_sidecar.ps1` does the same in PowerShell.
 
+Ship the backend and the sidecar jar from the same version. Since 1.6.9 the jar refuses to start without the per-launch secret, which an older backend doesn't send. The published image always pairs them.
+
 ### 3. Backend
 
 ```bash
@@ -119,7 +121,7 @@ The backend runs on a normal Linux, macOS or Windows machine.
 - **Config directory:** `RENZO_DATADIR` if set, otherwise `~/.config/Renzo` on Linux, `~/Library/Application Support/Renzo` on macOS, or `%LOCALAPPDATA%\Renzo` on Windows. On first start, the app writes `appsettings.json` there.
 - **Library folder:** `RENZO_STORAGEDIR` if set; otherwise the setup wizard asks.
 - **Port:** `Kestrel:Ports:Release` (or `Kestrel:Ports:Debug` in a Debug build) from `appsettings.json`. Both are `9833`.
-- **Sidecar:** extensions need Java 21 on `PATH` (or `RENZO_SIDECAR_JAVA`), the sidecar jar (`RENZO_SIDECAR_JAR`, default `sidecar/AndroidCompat-1.0-all.jar` relative to the working directory), and `RENZO_ENJARIFY_DIR` pointing at `enjarify`. The embedded Chromium needs a display. In the container that is `xvfb-run`; on a headless Linux box, use `xvfb-run` too, or set `RENZO_SIDECAR_NO_JCEF=1` to run without a browser (sources that need one won't work).
+- **Sidecar:** extensions need Java 21 on `PATH` (or `RENZO_SIDECAR_JAVA`), the sidecar jar (`RENZO_SIDECAR_JAR`, default `sidecar/AndroidCompat-1.0-all.jar` relative to the working directory), and `RENZO_ENJARIFY_DIR` pointing at `enjarify`. The embedded Chromium needs a display. In the container that is `xvfb-run`; on a headless Linux box, use `xvfb-run` too, or set `RENZO_SIDECAR_NO_JCEF=1` to run without a browser (sources that need one won't work). The server makes the sidecar's secret itself on each launch. If you start the jar on its own, set `RENZO_SIDECAR_SECRET`, or it refuses to start, and send that value as `X-Renzo-Sidecar-Key` on every call (see [Architecture → The sidecar secret](Architecture#the-sidecar-secret)).
 
 ```bash
 dotnet run --project RenzoBackend
@@ -144,6 +146,7 @@ The tests use xUnit and reference the backend project directly; `InternalsVisibl
 
 - which API routes skip sign-in (`AuthRoutesTests`), so a new route can't become anonymous by accident
 - that the 18+ tag list matches the web UI's copy (`AdultFilterParityTests`)
+- the security rules: role levels for REST and MCP, library isolation, path containment, safe image fetching, sessions and lockouts, and the sidecar secret
 - chapter list grouping and gap labels, source priority step-down, source migration and source-ID follow, favourites and category ordering, and read-state handling
 
 CI runs them before every image publish and stops if any fail.
@@ -187,7 +190,7 @@ Extensions maintained in this repository live under `extensions/<name>/`. Each o
 1. compiles the Kotlin against the sidecar jar (`RenzoBackend/sidecar/AndroidCompat-1.0-all.jar`, so build the sidecar first) using the sidecar's Gradle wrapper
 2. converts it to dex with `d8`, and packs and signs an APK with `aapt2`, `zipalign` and `apksigner`
 
-This needs the Android SDK with `build-tools/36.0.0` and `platforms/android-34`. Point `ANDROID_SDK` at the SDK and `JAVA_HOME` at a JDK 21. The APK lands in `extensions/<name>/build/`. Install it from **Sources → Extension versions → Install APK**, or with `POST /api/extensions/sideload`. See [Features → Extensions](Features#extensions).
+This needs the Android SDK with `build-tools/36.0.0` and `platforms/android-34`. Point `ANDROID_SDK` at the SDK and `JAVA_HOME` at a JDK 21. The APK lands in `extensions/<name>/build/`. Install it from **Sources → Extension versions → Install APK**, or with `POST /api/extensions/sideload`. Both need the Owner. See [Features → Extensions](Features#extensions).
 
 ## Parity with Renzo Hub
 

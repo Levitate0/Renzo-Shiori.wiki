@@ -5,6 +5,7 @@
 - [Configuration](Configuration)
 - [Features](Features)
 - [Troubleshooting](Troubleshooting)
+- [Security](Security)
 
 **Under the hood**
 - [Architecture](Architecture)

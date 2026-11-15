@@ -18,6 +18,7 @@ It is one half of the **Renzo** ecosystem:
 - **[Configuration](Configuration)**: every setting, `appsettings.json` key and environment variable
 - **[Features](Features)**: a user guide to the library, sources, downloads, the reader, paid chapters, trackers, OPDS, users and extensions
 - **[Troubleshooting](Troubleshooting)**: real failure modes, and what to check
+- **[Security](Security)**: roles, sign-in and lockouts, reverse proxies, and what is protected how
 
 **How it works**
 

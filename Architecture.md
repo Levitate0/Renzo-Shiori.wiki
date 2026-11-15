@@ -34,9 +34,9 @@ This page explains how Renzo Shiori is put together: what runs inside the contai
 
 The server is a conventional ASP.NET Core app. In request order:
 
-1. **Forwarded headers.** It trusts `X-Forwarded-For` and `X-Forwarded-Proto`, so it works behind a reverse proxy, and so the login rate limit sees the real client IP.
+1. **Forwarded headers.** It reads `X-Forwarded-For` and `X-Forwarded-Proto` only from loopback and from the addresses in `ForwardedHeaders:KnownProxies`. A reverse proxy on the same machine, or a tunnel, works as is, and the login rate limit sees the real client IP. From any other address the headers are ignored, so a client can't pick its own IP.
 2. **Static files.** It serves the web UI from `<config>/wwwroot`. This runs before routing, because the OPDS controller has a catch-all `/{secretPath}` route that would otherwise swallow `/library`, `/settings` and the rest. The UI is a Next.js static export with trailing-slash routes, and a small rewrite maps `/library` to `/library/index.html` and `<route>.txt` to `<route>/index.txt`.
-3. **Security headers.** These include `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy`. Every `/api` response is also `no-store`.
+3. **Security headers.** These include `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy`. Every `/api` response is also `no-store`. Covers and reader pages also get a sandbox `Content-Security-Policy`, so a stored file can never run as the app.
 4. **Rate limiting** on login: 5 attempts per minute per IP.
 5. **Auth middleware.** It resolves the user from a Bearer JWT, a short-lived image token, the OPDS/MCP secret path, or (with authentication off) the `X-Renzo-User` header. See [API Reference → Authentication](API-Reference#authentication).
 6. **Controllers** (`RenzoBackend/Controllers`) and the **SignalR hub** at `/progress`.
@@ -53,12 +53,23 @@ Sources are [Mihon](https://mihon.app)/Tachiyomi extensions: Android APKs writte
 
 Earlier versions ran extensions in-process through IKVM, which translates Java bytecode to .NET. Current extension builds use language and library features that IKVM can't load, so extensions now always run on a real JVM. The .NET side (`Mihon.ExtensionsBridge.Core`) starts the sidecar, talks to it over HTTP/JSON on `127.0.0.1:9834`, and supervises it.
 
+### The sidecar secret
+
+`127.0.0.1` is not a real boundary: with host networking it is the host's loopback, and the sidecar's own browser runs pages there too. So every call to the sidecar must carry a secret:
+
+- The server makes a new random secret **each time it starts the sidecar**, and hands it over in the JVM's environment as `RENZO_SIDECAR_SECRET`. It is never on the command line.
+- Every request (both listeners) must send it in the `X-Renzo-Sidecar-Key` header. Without it the answer is `401`.
+- The working endpoints take only `POST` with `Content-Type: application/json` (`405` or `415` otherwise). `/health` and the status listener take only `GET`.
+- The sidecar refuses to start without the secret.
+
+A browser page can't send a custom header to another origin without a CORS preflight, and the sidecar refuses the preflight. To call the sidecar by hand, see [Troubleshooting → Calling the sidecar by hand](Troubleshooting#calling-the-sidecar-by-hand).
+
 What the sidecar does:
 
 - **Installs extensions.** An APK is converted to a jar with `enjarify` (Python, bundled), then loaded.
-- **Answers source calls:** popular, latest, search, details, chapters, pages, images, and extension preferences.
+- **Answers source calls:** popular, latest, search, details, chapters, pages, images, and extension preferences. Images are capped at 64 MB.
 - **Runs HTTP** with OkHttp. It has its own cookie store, FlareSolverr and SOCKS settings pushed from the server, and a per-host concurrency limit.
-- **Hosts an embedded Chromium (JCEF)** for sources that use Android WebView, and for the **built-in Cloudflare solver**. That solver waits in a real browser for a challenge to clear. When a site insists, it carries the requests through Chromium itself.
+- **Hosts an embedded Chromium (JCEF)** for sources that use Android WebView, and for the **built-in Cloudflare solver**. That solver waits in a real browser for a challenge to clear. When a site insists, it carries the requests through Chromium itself. A URL a user supplied, such as a cover, is never opened in this browser.
 
 ### Supervision
 
@@ -109,6 +120,7 @@ A weekly `VACUUM INTO` copy goes to `<config>/Backups/`. Only the newest is kept
 ```
 
 - **Per-user libraries.** Every series belongs to one user and lives under that user's folder. Owners can view all libraries.
+- **Paths stay inside the library.** Every stored folder and chapter file name is checked to resolve inside the library before anything is read, written, renamed or deleted. A username is a plain folder name for the same reason.
 - **CBZ chapters** with an embedded `ComicInfo.xml`.
 - **`renzo.json`** holds a snapshot of the series' metadata and **every user's read state** for it. It is written atomically (through a `.tmp` file) under a per-file lock. A write merges only the chapter that changed, and the server never overwrites a `renzo.json` it can't read. Because read state lives next to the files, a library can be rebuilt from disk by the import wizard, readers included, even if the database is lost.
 

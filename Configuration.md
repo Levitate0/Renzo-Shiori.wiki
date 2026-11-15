@@ -112,7 +112,8 @@ These exist in the database with the defaults below. They can only be changed th
 
 Some options belong to each user, not the server:
 
-- **Stored with the account:** content preferences (above), the default source priority order, per-series priority, the auto-buy switch, site logins, tracker accounts, and theme and accent colour.
+- **Stored with the account:** content preferences (above), the default source priority order, per-series priority, tracker accounts, and theme and accent colour.
+- **Owner only:** site logins and the auto-buy switch, extension settings, and the ComicVine API key. These are shared by the whole server.
 - **Stored in the browser only:** reader settings (mode, page fit, keys and so on) and the 18+ Hidden/Shown toggle.
 
 See [Features](Features).
@@ -147,6 +148,7 @@ The file lives in the config directory. Edit it while the container is stopped, 
 | `OpdsTempCacheMaxChapters` | `50` | Chapters kept in the OPDS page-streaming cache. |
 | `SupportProgressionClients` | empty | OPDS clients, matched by User-Agent, to treat as supporting OPDS Progression. |
 | `UseHttpsRedirection` | `false` | Redirect HTTP to HTTPS. Leave off behind a TLS-terminating reverse proxy. |
+| `ForwardedHeaders:KnownProxies` | empty | IP addresses of reverse proxies on **other** machines whose `X-Forwarded-For` and `X-Forwarded-Proto` headers are trusted. Loopback is always trusted, so a proxy or tunnel on the same machine needs nothing here. As an environment variable: `ForwardedHeaders__KnownProxies__0=<proxy IP>`. See [Installation → Reverse proxy](Installation#reverse-proxy). |
 | `Serilog:*` | file sink | Logging; see [Logs](#logs). |
 
 ### Tracker OAuth (AniList and MyAnimeList)
@@ -239,6 +241,7 @@ The extension engine runs as a separate JVM process (the *sidecar*), started and
 | `RENZO_ENJARIFY_DIR` | none | `/app/sidecar/enjarify` | The APK-to-jar converter used when installing extensions. |
 | `RENZO_PYTHON` | `python3` | | Python used to run that converter. |
 | `RENZO_SIDECAR_LDPATH` | empty | the JDK 21 amd64 `lib` folder | **Replaces** `LD_LIBRARY_PATH` for the JVM. |
+| `RENZO_SIDECAR_SECRET` | set by the server | | Don't set it. The server makes a new one each time it starts the sidecar and passes it to the JVM only. See [Architecture → The sidecar secret](Architecture#the-sidecar-secret). |
 | `DOTNET_GCHeapHardLimitPercent` | none | `0x32` (50%) | The .NET heap's share of the container memory limit. |
 
 ### Tracker OAuth helper

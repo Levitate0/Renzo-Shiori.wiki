@@ -50,7 +50,7 @@ To pin a version, use a version tag (`:1.6.5`, or `:1.6` for the latest patch re
 | `9835` | `127.0.0.1` inside the container | Sidecar status listener used by the watchdog. Internal only. |
 | `5050` | `127.0.0.1` inside the container | Bundled tracker OAuth helper. Internal only. |
 
-With `network_mode: host`, the three internal ports bind to the host's loopback interface, so they must be free there.
+With `network_mode: host`, the three internal ports bind to the host's loopback interface, so they must be free there. The two sidecar ports answer only requests that carry the per-launch sidecar secret; see [Architecture → The sidecar secret](Architecture#the-sidecar-secret).
 
 ## Volumes
 
@@ -103,7 +103,19 @@ More detail is in [Configuration](Configuration#container-and-sidecar).
 
 ## Reverse proxy
 
-The server honours `X-Forwarded-For` and `X-Forwarded-Proto`, so it works behind nginx, Caddy, Traefik or a Cloudflare tunnel. Then, in **Settings**:
+The server works behind nginx, Caddy, Traefik or a Cloudflare tunnel. It reads `X-Forwarded-For` and `X-Forwarded-Proto` **only** from a trusted proxy:
+
+- A proxy or tunnel that connects over **loopback** is trusted automatically. That is a proxy on the same machine when the container uses `network_mode: host`.
+- Any other proxy must be listed, or every client looks like the proxy and shares its sign-in rate limit and lockouts. That includes a proxy in another container, and a proxy on the host talking to a container with published ports (it arrives from the Docker network's gateway address).
+  ```yaml
+  environment:
+    - ForwardedHeaders__KnownProxies__0=<your proxy's IP>
+  ```
+  Add `__1`, `__2` and so on for more proxies. Each entry is one IP address.
+
+From any other address the headers are ignored, so a client can't fake its own IP.
+
+Then, in **Settings**:
 
 - set **External Domain** to the public URL (for example `https://manga.example.com`). Invite and password-reset links, and some clients, use it.
 - add the public origin to **Allowed Origins** if another site or client calls the API from a browser.

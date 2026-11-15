@@ -4,7 +4,7 @@ A guide to what Renzo Shiori does and where to find it in the web UI. [Renzo Hub
 
 The top bar has these sections: **Library**, **Updates**, **History**, **Browse**, **Queue**, **Status** and **Sources**. Your account menu (top right) holds **Account**, **Appearance**, **Import Series**, **Users** and **Settings**, depending on your role.
 
-Some actions need a role above **User**; this is noted as *(Manager+)*, *(Admin+)* or *(Owner)*. See [Users and roles](#users-and-roles).
+Some actions need a role above **User**; this is noted as *(Manager+)*, *(Admin+)* or *(Owner)*. See [Users and roles](#users-and-roles). The web UI and Hub hide controls your role can't use.
 
 ---
 
@@ -75,13 +75,15 @@ Sources without a "latest" listing show their "popular" list instead. Opening a 
 
 A starting chapter (**After Ch.**) on each source sets where downloading begins. Earlier chapters are not downloaded unless you use **Download all**.
 
-### Import an existing library *(Manager+)*
+### Import an existing library *(Owner)*
 
 **Account menu → Import Series** scans the import folder (`/import` in Docker), recognises series and chapters from file names, matches them to sources, and adds them. If the folders contain `renzo.json` files from a previous install, their metadata and every user's **read state** come back too. The wizard can create the matching user accounts.
 
 ### Import reading progress
 
 **Account menu → Import Suwayomi Backup…** reads a Tachiyomi/Mihon/Suwayomi backup (`.tachibk`, up to 200 MB). It imports **reading progress and bookmarks** for series already in your library, matched by title and chapter number. It doesn't add series, and it never moves progress backwards.
+
+Limits: the backup may expand to at most 64 MB and hold at most 20,000 series and 500,000 read chapters. One import per account runs at a time. See [Troubleshooting → Backup import is refused](Troubleshooting#backup-import-is-refused).
 
 ---
 
@@ -279,11 +281,11 @@ It re-checks on its own every minute and when you come back to the tab. As soon 
 
 ### Check purchases *(Manager+)*
 
-When a series has locked chapters, its page shows **Check purchases (N)**. It re-checks them on the sites where you have a login, and unlocks and queues the ones you own. With a login, locked chapters are also re-checked automatically every 12 hours.
+When a series has locked chapters, its page shows **Check purchases (N)**. It re-checks them on the sites where the server has a login, and unlocks and queues the ones you own. With a login, locked chapters are also re-checked automatically every 12 hours.
 
 ### Site logins
 
-Under **Account → Site Logins**, add a login for a site. Logins are private to your account.
+*(Owner)* Under **Account → Site Logins**, add a login for a site. The server keeps one browser session per site, shared by everyone, so only the Owner can add, test or delete logins. Other users don't see the section.
 
 - **Username & password (auto-login):** the server signs in for you. If the site's sign-in can't be done with plain requests, the server fills in the site's own form in its embedded browser. Saved passwords are encrypted.
 - **Paste session cookie:** for sites whose sign-in has a captcha. Sign in with your own browser, copy the site's cookies (`name=value; …`) and paste them. The cookie is checked before it is saved. Cloudflare's own cookies are stripped, because they don't carry over between browsers.
@@ -294,7 +296,7 @@ Which sites are offered is not hard-coded. The list is built from your installed
 
 ### Auto-buy
 
-Auto-buy uses your own site login and coins to buy a paid chapter **when you open it in the reader**. It never buys chapters ahead of time or in the background.
+Auto-buy uses the Owner's site login and coins to buy a paid chapter **when the Owner opens it in the reader**. It only runs on the Owner's series. It never buys chapters ahead of time or in the background.
 
 - Turn it on for your account under **Account → Site Logins → Auto-buy paid chapters**.
 - Override it per series with the **Auto-buy** button on the series page *(Manager+)*: one click turns it on or off for that series. Clicking it back to match your account setting makes the series follow the account again.
@@ -317,6 +319,7 @@ Connect trackers under **Account → Scrobbler** (Trackers). Each user connects 
 | MyAnimeList | Sign in with OAuth (**Connect**) |
 | Kitsu | Kitsu email and password |
 | MangaDex | MangaDex username and password, plus your personal API client ID and secret |
+| ComicVine | An API key. One key serves every user, so only the Owner sets it. |
 
 AniList and MyAnimeList sign-in goes through an OAuth broker. A server admin can use their own provider apps instead; see [Configuration → Tracker OAuth](Configuration#tracker-oauth-anilist-and-myanimelist).
 
@@ -332,7 +335,9 @@ Each tracker card has:
 
 ## OPDS and MCP
 
-Every user has a private **OPDS** address: the server's address plus a long random path, such as `https://manga.example.com/<random>`. Find it in the account menu with **Copy OPDS URL**. Anyone who has the address can read your library, so treat it like a password. An Admin can **Regenerate** it on the Users page, which makes the old one stop working.
+Every user has a private **OPDS** address: the server's address plus a long random path, such as `https://manga.example.com/<random>`. Find it in the account menu with **Copy OPDS URL**. Anyone who has the address can read your library, so treat it like a password. Only you can see your address; it isn't shown to Admins or the Owner. An Admin can **Regenerate** it on the Users page, which makes the old one stop working without showing the new one. Only the Owner can regenerate an Admin's address.
+
+OPDS chapter downloads only serve the series' own chapter files.
 
 The OPDS feed offers:
 
@@ -343,7 +348,7 @@ The OPDS feed offers:
 
 Images in formats a reader app can't show (such as AVIF or JPEG XL) are converted on the fly, based on what the app says it accepts.
 
-Adding `/mcp` to the same address gives an **MCP** (Model Context Protocol) endpoint, so an AI assistant can work with your library as you. Its tools respect your role: Users can read, Managers can add and change series and extensions, Admins can remove series and change settings. See [API Reference → MCP](API-Reference#mcp-secretpathmcp).
+Adding `/mcp` to the same address gives an **MCP** (Model Context Protocol) endpoint, so an AI assistant can work with your library as you. Its tools need the same role as the matching action in the app, and only reach your own library: Users can read, Managers can add and change series and install extensions, Admins can remove series, and only the Owner can change server or extension settings. See [API Reference → MCP](API-Reference#mcp-secretpathmcp).
 
 The 18+ filter doesn't apply to OPDS or MCP.
 
@@ -353,10 +358,10 @@ The 18+ filter doesn't apply to OPDS or MCP.
 
 | Role | Can |
 |---|---|
-| **User** | Read and manage their own library: progress, collections, own sources, own trackers and site logins |
-| **Manager** | Also add, change and download series; manage extension versions; migration; source health; import |
-| **Admin** | Also manage users and invites; delete series; uninstall extensions; clear status alerts |
-| **Owner** | Everything, including server **Settings** and viewing every user's library. The first account created is the Owner. |
+| **User** | Read and manage their own library: progress, collections, own sources, own trackers. Turn on extensions that are already installed. |
+| **Manager** | Also add, change and download series; install new extensions; manage extension versions; migration; source health |
+| **Admin** | Also manage Users and Managers and their invites; delete series; uninstall extensions; clear status alerts |
+| **Owner** | Everything, including server **Settings** and viewing every user's library. Only the Owner can: install an extension from an APK or sideload one, force a reinstall, open or save extension settings, set the ComicVine key, manage site logins and auto-buy, run **Import Series**, and invite, reset or promote Admins. The first account created is the Owner. |
 
 ### Signing in
 
@@ -364,11 +369,13 @@ The 18+ filter doesn't apply to OPDS or MCP.
 
 With authentication on:
 
-- **Invites:** an Admin adds a user on the **Users** page, then **Invite…** produces a single-use set-password link, valid 7 days. Set **External Domain** in Settings so links point to the right address.
+- **Invites:** an Admin adds a user on the **Users** page, then **Invite…** produces a single-use set-password link, valid 7 days. For an account that already has a password, the link is a reset. Only the Owner can invite or reset an Admin. Changing someone's level cancels their pending link. Set **External Domain** in Settings so links point to the right address.
+- **Usernames** are also library folder names: 3 to 32 characters, none of `/ \ : * ? " < > |`, no `..`, no leading or trailing space and no trailing dot. A name can't differ from another user's only by case, or match a library folder that already holds files.
 - **Passwords:** at least 8 characters.
   - **Forgot password?** emails a one-hour reset link. This needs SMTP set up in Settings and an email address on the account.
   - Changing your password signs out your other devices.
-- **Lockout:** 10 failed sign-ins lock an account for 15 minutes, and sign-in attempts are rate-limited per IP.
+  - Changing your password or level, or being deactivated, ends older sign-ins straight away.
+- **Lockout:** 10 failed sign-ins from one address lock that name for that address for 15 minutes, so nobody can lock the Owner out from elsewhere. Failures spread over many addresses also lock the account, but only for addresses it has never signed in from. Sign-in attempts are also rate-limited per IP.
 - **Remember me** keeps a device signed in (90 days by default). **Account → Devices** lists every signed-in browser and TV, each with **Sign out**.
 - **TVs and other devices** can pair without typing a password. The device shows a code; you enter it at `/tv` (**Approve a TV**) while signed in, then **Approve** or **Deny**. Codes expire after 10 minutes.
 
@@ -405,7 +412,7 @@ Renzo Shiori runs [Mihon](https://mihon.app)/Tachiyomi extensions: the same APKs
 
 ### Installing
 
-The **Sources** tab lists **Installed** and **Available** extensions, with search, language and NSFW filters. **Install** adds an extension from the configured repositories, and enables its sources for you. **Install from APK…** installs one from a file. Removing an extension from your list only disables it for you; uninstalling it from the server needs *(Admin+)*.
+The **Sources** tab lists **Installed** and **Available** extensions, with search, language and NSFW filters. **Install** adds an extension from the configured repositories, and enables its sources for you. Installing an extension nobody has installed yet needs *(Manager+)*; anyone can turn on one that is already installed. **Install from APK…** installs one from a file *(Owner)*. Removing an extension from your list only disables it for you; uninstalling it from the server needs *(Admin+)*.
 
 Repositories are set by the Owner in **Settings → Mihon Repositories**; the keiyoushi repository is the default. Installed extensions are checked for updates on a schedule (hourly by default) and update automatically.
 
@@ -415,11 +422,11 @@ The **Extension versions** panel (rollback · pin · sideload) on the Sources ta
 
 - **Version:** switch to any version kept on the server. Choosing an older one **pins** it.
 - **Auto-update on / Pinned:** stop or resume automatic updates.
-- **Install APK:** sideload your own build, for example a patched extension. It is installed in a scratch area, swapped in only if it loads, then pinned and enabled for you.
+- **Install APK** *(Owner)*: sideload your own build, for example a patched extension. It is installed in a scratch area, swapped in only if it loads, then pinned and enabled for you. Loading an APK runs its code on the server, which is why only the Owner can do it.
 
 ### Extension settings
 
-Many extensions have their own settings: a mirror, image quality, a login and so on. Open them with **Settings…** on a source. You can change them, and your values are kept for your account. They're stored by the extension engine in the config folder and survive restarts.
+Many extensions have their own settings: a mirror, image quality, a login and so on. *(Owner)* Open them with **Settings…** on a source. They can hold a login and apply to the whole server, so only the Owner can see or change them. They're stored by the extension engine in the config folder and survive restarts.
 
 ### Custom extensions
 
@@ -432,7 +439,7 @@ This repository includes extensions maintained alongside the server in `extensio
 Many sites sit behind Cloudflare checks. Renzo Shiori handles them in layers:
 
 1. **Built-in solver (always on).** The extension engine opens the site in its embedded Chromium and waits for the check to clear. It then reuses the clearance cookie with the same browser identity. If a site keeps refusing plain requests, its traffic is carried through the browser itself.
-2. **FlareSolverr (optional).** If you run [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr), enable it under **Settings → FlareSolverr** as a fallback. It is also used for site logins and for **cover images** from protected sites, which the server fetches itself.
+2. **FlareSolverr (optional).** If you run [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr), enable it under **Settings → FlareSolverr** as a fallback. It is also used for site logins and for **cover images** from protected sites, which the server fetches itself. Covers are never solved in the built-in browser.
 
 Some checks need a real person (an interactive Turnstile) or block the server's IP outright. Those sources are re-tried every 30 minutes, and downloads use other sources meanwhile. For a **site login** behind a captcha, paste a session cookie instead (see [Site logins](#site-logins)). See [Troubleshooting → Cloudflare](Troubleshooting#cloudflare-wants-a-person-or-blocks-this-server).
 
