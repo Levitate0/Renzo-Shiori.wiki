@@ -251,7 +251,7 @@ The default shortcuts are ←/→ for pages, `[` / `]` for chapters, `L` for the
 
 ### Chapter breaks
 
-In continuous modes, the end of a chapter is a full-width **Finished / Up next** band. With **Stop flicks at chapter breaks** (on by default), a fast finger flick stops at the break instead of flying into the next chapter. Dragging, the mouse wheel and keys are never stopped. A small pill names the new chapter as you cross into it.
+In continuous modes, the end of a chapter is a **Finished / Up next** band as wide as the pages, with long chapter names wrapping inside it. With **Stop flicks at chapter breaks** (on by default), a fast finger flick stops at the break instead of flying into the next chapter. Dragging, the mouse wheel and keys are never stopped. A small pill names the new chapter as you cross into it.
 
 ### Switch source
 
