@@ -38,6 +38,16 @@ To get more detail in the log, set `Serilog:MinimumLevel:Default` to `Debug` in 
 
 **What to do:** always set a `memory` limit. The image caps the .NET heap at 50% of it (`DOTNET_GCHeapHardLimitPercent=0x32`), and the JVM at `RENZO_SIDECAR_XMX` (1500 MB). The rest is for the browsers. All three can be overridden without rebuilding.
 
+## Auto-buy and browser-based sources fail, but everything else works
+
+**Symptom:** every auto-buy ends "unavailable", sources that need the embedded browser (Cloudflare checks, browser sign-ins) fail, while plain sources and the reader keep working.
+
+**Cause:** the embedded Chromium has stopped running pages: it no longer launches renderer processes, so every page starts but never finishes. The extension engine itself stays responsive, so the ordinary health check can't see it. The sidecar log shows `A destroyed WebView's browser still hasn't finished creating after 5 min` and `renderers=0`.
+
+**What the server does (1.6.8+):** every 10 minutes it checks that the browser can run a script on a blank page, and restarts the sidecar if it can't. It also restarts a sidecar that has been up 24 hours while idle, which prevents the wedge, and auto-buy checks the browser itself when a purchase attempt comes back empty.
+
+**Manual check:** inside the container, `POST http://127.0.0.1:9834/webview/script` with `{"url":"about:blank","steps":[{"js":"1+1","timeoutMs":"8000","pollMs":"500"}]}` should answer `"results":["2"]` within a few seconds.
+
 ## Sources stop working, searches return nothing, reads fail in bursts
 
 **Symptom:** Add Series finds nothing while Browse still shows titles, because Browse reads cached rows. Source calls hang, or reads and downloads fail together and then recover.

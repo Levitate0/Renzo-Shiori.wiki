@@ -228,6 +228,8 @@ The extension engine runs as a separate JVM process (the *sidecar*), started and
 | `RENZO_SIDECAR_WATCHDOG_PROBE_SECONDS` | 10 | | Timeout for one health check. |
 | `RENZO_SIDECAR_WATCHDOG_FAILURES` | 4 | | Failed health checks in a row before the sidecar is restarted. |
 | `RENZO_SIDECAR_WEDGED_SECONDS` | 300 | | How long every worker can be busy with nothing completing before the sidecar counts as stuck. |
+| `RENZO_SIDECAR_BROWSER_CANARY_MINUTES` | 10 | | How often the watchdog checks that the embedded browser can still run a script (it opens a blank page and evaluates `1+1`). No answer restarts the sidecar. `0` turns it off. |
+| `RENZO_SIDECAR_RECYCLE_HOURS` | 24 | | A sidecar up this long is restarted at the next moment no work is running on it, before its browser can wedge. `0` turns it off. |
 | `RENZO_CF_BUILTIN` | on | | Set to `0` to turn off the built-in Cloudflare solver and rely on FlareSolverr only. |
 | `RENZO_SIDECAR_NO_JCEF` | off | | Set to `1` to run without the embedded browser. Sources that need one will fail. |
 | `RENZO_SIDECAR_PORT` | 9834 | | Sidecar port, on `127.0.0.1`. |
