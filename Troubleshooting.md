@@ -52,9 +52,11 @@ To get more detail in the log, set `Serilog:MinimumLevel:Default` to `Debug` in 
 
 **Symptom:** the log reads `Auto-buy <series> ch N on <site>: failed signed-out (browser sign-in: …)` while Site Logins shows the login as OK.
 
-**Cause:** the server's site login and the embedded browser share cookies, but some sites decide "signed in" from their own page storage, which only the browser has. EZmanga is one: its page asks who you are only while its `auth-hint` storage flag is `1`, and sets it to `0` after any failed check, after which the page shows "Sign in" even though the session is valid. Auto-buy then signs in through the site's own form.
+**Cause:** some sites decide "signed in" from their own page storage, which only the embedded browser has, so auto-buy signs in through the site's own form. EZmanga's page asks who you are only while its `auth-hint` flag is `1`. Before 1.6.12 that sign-in could not stick: opening a page pushed the server's own login cookies into the browser as a second copy, and EZmanga sets its cookies with a different scope (`Domain=vapi.ezmanga.org`), so the site could not replace them. EZmanga keeps one session per account: the browser's sign-in ended the server's session, and the browser kept sending the dead copy, so EZmanga answered 401.
 
-**What the log says (1.6.11+):** `browser sign-in: signed in` when the site took the login, or `refused, site said "…"` with the site's own message (a wrong password, a rate limit). Before 1.6.11 it only said `submitted`. The browser's page storage is lost whenever the server restarts, so the first auto-buy afterwards always signs in.
+**What the server does (1.6.12+):** the browser sign-in first clears the site's cookies in the browser (Cloudflare's are kept). Afterwards it copies the new session into the server's cookie jar, so the purchase check reads with it.
+
+**What the log says (1.6.11+):** `browser sign-in: signed in` or `refused, site said "…"` with the site's own message, plus `cleared first: name@domain, …` (cookie names only, never values). A wrong password reads `Invalid email or password` on EZmanga; `Unauthorized` means the login was accepted and the next check failed.
 
 ## Sources stop working, searches return nothing, reads fail in bursts
 
