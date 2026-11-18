@@ -48,6 +48,14 @@ To get more detail in the log, set `Serilog:MinimumLevel:Default` to `Debug` in 
 
 **Manual check:** call the sidecar's `/webview/script` with `{"url":"about:blank","steps":[{"js":"1+1","timeoutMs":"8000","pollMs":"500"}]}`. It should answer `"results":["2"]` within a few seconds. See [Calling the sidecar by hand](#calling-the-sidecar-by-hand) for how.
 
+## Auto-buy says "signed-out" although the site login is fine
+
+**Symptom:** the log reads `Auto-buy <series> ch N on <site>: failed signed-out (browser sign-in: …)` while Site Logins shows the login as OK.
+
+**Cause:** the server's site login and the embedded browser share cookies, but some sites decide "signed in" from their own page storage, which only the browser has. EZmanga is one: its page asks who you are only while its `auth-hint` storage flag is `1`, and sets it to `0` after any failed check, after which the page shows "Sign in" even though the session is valid. Auto-buy then signs in through the site's own form.
+
+**What the log says (1.6.11+):** `browser sign-in: signed in` when the site took the login, or `refused, site said "…"` with the site's own message (a wrong password, a rate limit). Before 1.6.11 it only said `submitted`. The browser's page storage is lost whenever the server restarts, so the first auto-buy afterwards always signs in.
+
 ## Sources stop working, searches return nothing, reads fail in bursts
 
 **Symptom:** Add Series finds nothing while Browse still shows titles, because Browse reads cached rows. Source calls hang, or reads and downloads fail together and then recover.
