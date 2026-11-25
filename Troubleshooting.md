@@ -56,6 +56,8 @@ To get more detail in the log, set `Serilog:MinimumLevel:Default` to `Debug` in 
 
 **What the server does (1.6.12+):** the browser sign-in first clears the site's cookies in the browser (Cloudflare's are kept). Afterwards it copies the new session into the server's cookie jar, so the purchase check reads with it.
 
+**Also (1.6.13+):** whenever the server's cookies go into the browser, any other copy of the same cookie for that host is removed first, so a site never sees two sessions. Philia Scans showed the same problem without a sign-in step: its unlock button sent the browser to the login page.
+
 **What the log says (1.6.11+):** `browser sign-in: signed in` or `refused, site said "…"` with the site's own message, plus `cleared first: name@domain, …` (cookie names only, never values). A wrong password reads `Invalid email or password` on EZmanga; `Unauthorized` means the login was accepted and the next check failed.
 
 ## Sources stop working, searches return nothing, reads fail in bursts
