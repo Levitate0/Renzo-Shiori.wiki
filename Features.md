@@ -304,6 +304,7 @@ Auto-buy uses the Owner's site login and coins to buy a paid chapter **when the 
 How it buys:
 
 - It works on any site, with no site-specific code. It finds the buy button, checks the price against your balance, confirms, and then checks the pages actually load.
+- It doesn't need a saved site login (1.6.14+). It uses whatever session the built-in browser already has on that site, such as a pasted cookie or a sign-in made in the source's web view. A saved login is preferred when there is one, and is only used to sign in again when the site shows you signed out.
 - It never presses buttons for **real money**, coin packs, bundles, seasons, volumes, subscriptions, VIP or passes, and it skips the purchase if your balance is too low.
 - Purchases happen one at a time.
 
