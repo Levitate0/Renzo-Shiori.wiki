@@ -292,6 +292,8 @@ When a series has locked chapters, its page shows **Check purchases (N)**. It re
 
 If a site's address starts redirecting somewhere else, the login only moves with it when the source's own installed extension uses the new address. A redirect to a parking page or an unrelated site is ignored, and a sign-in is never resent to another site on a redirect (1.6.16+).
 
+If a site says the saved password is wrong, it isn't tried again in the background, from the reader or by auto-buy until you save or test the login, so the site doesn't lock the account for repeated attempts (1.6.18+).
+
 **Test / re-login now** checks a login. In the background, logins older than 8 hours are renewed, so an expired session doesn't silently look like "no new chapters". A site that needs a captcha is never sent your password in the background.
 
 Which sites are offered is not hard-coded. The list is built from your installed sources.
@@ -309,6 +311,8 @@ How it buys:
 - It doesn't need a saved site login (1.6.14+). It uses whatever session the built-in browser already has on that site, such as a pasted cookie or a sign-in made in the source's web view. A saved login is preferred when there is one, and is only used to sign in again when the site shows you signed out.
 - It never presses buttons for **real money** (any currency, or a price with cents such as "4,99"), coin packs ("Buy 100 coins"), more than one chapter ("Unlock 10 chapters"), the whole series, bundles, seasons, volumes, subscriptions, plans, premium, VIP or passes. It won't confirm a dialog that mentions any of those, and it skips the purchase if your balance is too low (1.6.16+).
 - When it has to sign in with your saved login, it types the password only on the site itself or one of its subdomains. It never follows "Sign in with Google/Discord" or a sign-in link to another site (1.6.16+).
+- It only buys a chapter that a source lists as paid, and on a page with several buy buttons it presses only the one for that chapter (1.6.18+).
+- **Limits** (1.6.18+), under **Account → Site Logins**: **Most coins per chapter** (default 100) and **Most chapters per day** (default 20, over the last 24 hours). A chapter over the limit, or whose price can't be read, is left for you to buy. Every press of a buy button counts toward the daily limit, even when the site didn't confirm the purchase.
 - Purchases happen one at a time.
 
 ---
