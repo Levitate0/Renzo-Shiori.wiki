@@ -343,7 +343,7 @@ Each tracker card has:
 
 ## OPDS and MCP
 
-Every user has a private **OPDS** address: the server's address plus a long random path, such as `https://manga.example.com/<random>`. Find it in the account menu with **Copy OPDS URL**. Anyone who has the address can read your library, so treat it like a password. Only you can see your address; it isn't shown to Admins or the Owner. An Admin can **Regenerate** it on the Users page, which makes the old one stop working without showing the new one. Only the Owner can regenerate an Admin's address.
+Every user has a private **OPDS** address: the server's address plus a long random path, such as `https://manga.example.com/<random>`. Find it in the account menu with **Copy OPDS URL**. Anyone who has the address can read your library, so treat it like a password. Only you can see your address; it isn't shown to Admins or the Owner. An Admin can **Regenerate** it on the Users page, which makes the old one stop working without showing the new one. Only the Owner can regenerate an Admin's address. With sign-in on, only the long random form works: an account still on an older short address gets a new one when the server starts (1.6.19+), so copy it again into your apps.
 
 OPDS chapter downloads only serve the series' own chapter files.
 
