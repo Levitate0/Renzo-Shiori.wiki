@@ -244,7 +244,7 @@ The mode is remembered per series in your browser, and so are the other reader s
 - infinite scroll
 - page number
 - the chapter transition screen
-- marking a chapter read on its last page
+- marking a chapter read on its last page (only once you have read up to it: arriving straight on the last page, by scrolling up into the previous chapter or opening at the end, does not count; 1.6.28)
 - **rebindable keyboard shortcuts**
 
 The default shortcuts are ←/→ for pages, `[` / `]` for chapters, `L` for the chapter list, `S` for settings, `B` for bookmark and `Esc` for the controls.
@@ -382,6 +382,7 @@ With authentication on:
 - **Passwords:** at least 8 characters.
   - **Forgot password?** emails a one-hour reset link. This needs SMTP set up in Settings and an email address on the account.
   - Changing your password signs out your other devices.
+  - Changing your own email asks for your current password, because reset links go there. It also cancels a reset link already sent to the old address (1.6.28).
   - Changing your password or level, or being deactivated, ends older sign-ins straight away.
 - **Lockout:** 10 failed sign-ins from one address lock that name for that address for 15 minutes, so nobody can lock the Owner out from elsewhere. Failures spread over many addresses also lock the account, but only for addresses it has never signed in from. Sign-in attempts are also rate-limited per IP.
 - **Remember me** keeps a device signed in (90 days by default). **Account → Devices** lists every signed-in browser and TV, each with **Sign out**.

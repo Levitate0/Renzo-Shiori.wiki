@@ -73,7 +73,7 @@ OPDS and MCP don't use tokens. Each user has a long random **secret path**, show
 | POST | `/api/auth/refresh` | public (cookie) | Rotate the refresh cookie and get a new access token. | cookie `refresh_token` |
 | POST | `/api/auth/logout` | user | End this device's session and clear the cookie. | |
 | GET | `/api/auth/me` | user | Your profile. | |
-| PUT | `/api/auth/me` | user | Update your avatar, email and preferences. The preferences are a JSON string shared by all clients, so keep keys you don't recognise. | body `avatarBase64`, `avatarContentType`, `removeAvatar`, `email`, `preferences` |
+| PUT | `/api/auth/me` | user | Update your avatar, email and preferences. The preferences are a JSON string shared by all clients, so keep keys you don't recognise. Changing the email of an account that has a password needs `currentPassword` (400 with `passwordRequired: true` otherwise). | body `avatarBase64`, `avatarContentType`, `removeAvatar`, `email`, `currentPassword`, `preferences` |
 | GET | `/api/auth/image-token` | user | A 15-minute token for image URLs and SignalR. | |
 | POST | `/api/auth/change-password` | user, rate limited | Change your own password. Signs out your other devices and returns a fresh `token` for this one. | body `currentPassword`, `newPassword` |
 | POST | `/api/auth/set-password` | public, rate limited | Set a password from an invite or reset link. Also ends remembered sessions. | body `username`, `token`, `password` |
