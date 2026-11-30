@@ -35,7 +35,7 @@ Only the **Owner** can change these, through **Settings** or `PUT /api/settings`
 
 ### Content Preferences
 
-These three are **per user**. The **Content Preferences** section of Settings, like the setup wizard, saves them for the account you're signed in with (`PUT /api/settings/content-preferences`). Each field a user hasn't set falls back to a server-wide value. That value comes from `FirstTimeSettings` on first start, or from `PUT /api/settings`, and it's also what background work uses for series without an owner preference. Today only the Owner can open the Settings page, so other users keep the server-wide values unless they set their own through the API.
+These three are **per user**. Every user sets their own under **Account > Content Preferences** (1.6.26+; it used to be on the Owner's Settings page). A save stores only the fields you changed, so anything you leave alone keeps following the server-wide value. That value comes from `FirstTimeSettings` on first start, from the **Content Preferences** step of the setup wizard, or from `PUT /api/settings`, and it's also what background work uses for series without an owner preference.
 
 | Setting | Default | Meaning |
 |---|---|---|

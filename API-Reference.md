@@ -303,7 +303,7 @@ Logins for sites that sell chapters with coins. See [Features → Paid chapters]
 | PUT | `/api/settings` | Owner | Save server settings. A blank password keeps the stored one. | body `SettingsDto` |
 | GET | `/api/settings/languages` | user | Languages offered by installed sources. | |
 | GET | `/api/settings/content-preferences` | user | Your content preferences. | |
-| PUT | `/api/settings/content-preferences` | user | Save your content preferences. | body `preferredLanguages[]`, `nsfwVisibility` (`AlwaysHide` / `HideByDefault` / `Show`), `downloadAllChapters` |
+| PUT | `/api/settings/content-preferences` | user | Save your content preferences. Only fields that differ from what is in force are stored; a null field is left as it is. | body `preferredLanguages[]`, `nsfwVisibility` (`AlwaysHide` / `HideByDefault` / `Show`), `downloadAllChapters` |
 | PUT | `/api/settings/categories/order` | Owner | Re-order library categories. Returns `409` if the set of categories differs. | body `string[]` |
 | POST | `/api/settings/test-email` | Owner | Send a test email with the SMTP settings. | body `to` |
 
