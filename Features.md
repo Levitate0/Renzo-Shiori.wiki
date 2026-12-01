@@ -423,7 +423,7 @@ Renzo Shiori runs [Mihon](https://mihon.app)/Tachiyomi extensions: the same APKs
 
 The **Sources** tab lists **Installed** and **Available** extensions, with search, language and NSFW filters. **Install** adds an extension from the configured repositories, and enables its sources for you. Installing an extension nobody has installed yet needs *(Manager+)*; anyone can turn on one that is already installed. **Install from APK…** installs one from a file *(Owner)*. Removing an extension from your list only disables it for you; uninstalling it from the server needs *(Admin+)*.
 
-Repositories are set by the Owner in **Settings → Mihon Repositories**; the keiyoushi repository is the default. Installed extensions are checked for updates on a schedule (hourly by default) and update automatically.
+Repositories are set by the Owner in **Settings → Mihon Repositories**; the keiyoushi repository is the default. Installed extensions are checked for updates on a schedule (hourly by default) and update automatically. When a repository publishes its signing key (keiyoushi does), every extension downloaded from it must be signed with that key, or it is refused and the installed version stays (1.6.30+). Sideloaded APKs are not checked.
 
 ### Versions: pin, roll back, sideload *(Manager+)*
 
