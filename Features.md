@@ -314,7 +314,7 @@ How it buys:
 - It only buys a chapter that a source lists as paid, and on a page with several buy buttons it presses only the one for that chapter (1.6.18+).
 - **Limits** (1.6.18+), under **Account → Site Logins**: **Most coins per chapter** (default 100) and **Most chapters per day** (default 20, over the last 24 hours). A chapter over the limit, or whose price can't be read, is left for you to buy. Every press of a buy button counts toward the daily limit, even when the site didn't confirm the purchase.
 - It waits until the buy button has stayed on the page for about 3 seconds before pressing it, and waits for a confirm button the site still has greyed out. Sites that draw the page on the server show a buy button before it works, then briefly swap it for a loading view; a press during that time did nothing (1.6.31+).
-- It presses buy **at most once per chapter**, even across restarts. If that press didn't buy the chapter, buy it on the site yourself, then use **I bought it — check again** in the reader (1.6.31+).
+- If a press didn't buy the chapter, it tries again the next time you open it (1.6.32+).
 - Purchases happen one at a time.
 
 ---
