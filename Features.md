@@ -67,6 +67,8 @@ Sources without a "latest" listing show their "popular" list instead. Opening a 
 
 Every account adds to **its own library**: the series goes in that account's folder, and an add never merges into a series in someone else's library. (Before 1.6.35, Manager and up.)
 
+**Same series, several accounts (1.6.36+).** Each account has its own copy of the series: its own sources and source order, categories, collections and read progress. Downloads are shared. When another account already has the exact chapter from the same source, it is hard-linked into this account's folder rather than downloaded again. It is stored once on disk, and deleting it for one account leaves the other's copy. A chapter is shared only once this account's own source lists its pages, so a paid chapter one account bought never unlocks for another.
+
 **Add Series** (Library page) is a two-step wizard:
 
 1. **Search:** type at least three characters and choose which sources to search. After the first results arrive, the search also tries the series' **alternative names**, where a source lists them in its description ("Also searching other names…"). Matches found that way are labelled *found as "…"*.
