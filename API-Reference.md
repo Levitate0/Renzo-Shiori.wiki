@@ -21,7 +21,7 @@ The API is internal to the project's clients, not a versioned public API. Routes
 
 | Level | Value | Typical use |
 |---|---|---|
-| User | 0 | Reads and manages their own library |
+| User | 0 | Reads, adds to and manages their own library |
 | Manager | 1 | Also adds and changes series, installs new extensions, manages extension versions, migration and source health |
 | Admin | 2 | Also manages Users and Managers, deletes series, uninstalls extensions |
 | Owner | 3 | Everything, including server settings, extension APKs and extension settings, site logins, the ComicVine key and the import wizard. Can view every user's library. Only the Owner manages Admins. |
@@ -109,7 +109,7 @@ OPDS and MCP don't use tokens. Each user has a long random **secret path**, show
 |---|---|---|---|---|
 | GET | `/api/serie/library` | user | Your library. | `viewAll` |
 | GET | `/api/serie` | user, own library | Series details. | query `id` |
-| POST | `/api/serie` | Manager | Add a series to the library, from the augmented search result. A storage folder that would leave the library, or belongs to another user, is refused (`400`). | body `AugmentedResponseDto` (`storageFolderPath`, `series[]`, `categories`, `preferredLanguages`, `startChapter`, `disableJobs`, …) |
+| POST | `/api/serie` | user, own library | Add a series to the caller's library (any level since 1.6.35), from the augmented search result. A storage folder that would leave the library, or belongs to another user, is refused (`400`). | body `AugmentedResponseDto` (`storageFolderPath`, `series[]`, `categories`, `preferredLanguages`, `startChapter`, `disableJobs`, …) |
 | PATCH | `/api/serie` | Manager | Update a series: sources and their order, toggles and so on. | body `SeriesExtendedDto` |
 | DELETE | `/api/serie` | Admin | Remove a series, and optionally its files. | query `id`, `alsoPhysical` |
 | GET | `/api/serie/chapters` | user, own library | The chapter list, merged across all of the series' sources. | query `seriesId` |
@@ -369,8 +369,8 @@ An OPDS 1.2 catalogue for e-readers and comic apps, scoped to the user who owns 
 
 | Minimum level | Tools |
 |---|---|
-| User | `list_series`, `get_series`, `get_latest_series`, `search_series`, `list_search_sources`, `list_extensions`, `list_downloads`, `get_download_metrics`, health tools, `list_jobs`, `get_job_status`, `get_settings`, tracker read tools |
-| Manager | `add_series`, `update_series`, `update_all_series`, `verify_series`, `match_series`, `install_extension` (without `force`), `pause_series_downloads`, `cancel_job`, `enqueue_job` |
+| User | `list_series`, `add_series` (own library), `get_series`, `get_latest_series`, `search_series`, `list_search_sources`, `list_extensions`, `list_downloads`, `get_download_metrics`, health tools, `list_jobs`, `get_job_status`, `get_settings`, tracker read tools |
+| Manager | `update_series`, `update_all_series`, `verify_series`, `match_series`, `install_extension` (without `force`), `pause_series_downloads`, `cancel_job`, `enqueue_job` |
 | Admin | `remove_series`, `uninstall_extension` |
 | Owner | `update_settings`, `set_extension_preferences` |
 

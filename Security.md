@@ -18,6 +18,7 @@ Since 1.6.9:
 
 - **Owner only:** installing an extension from an APK file or sideloading one, forced reinstalls, opening or saving extension settings, the ComicVine API key, Site Logins (and with them auto-buy), and Import Series.
 - **Manager and up:** installing an extension nobody has installed yet. Everyone can still turn on an extension that's already installed.
+- **Everyone** can add series, always to their own library (1.6.35+). Libraries, read progress, collections and trackers are separate per account.
 - **Admins** manage Users and Managers. Only the Owner can invite, reset or promote an Admin.
 - **MCP tools** need the same level as their REST twins, and only reach the caller's own library.
 - **Auto-buy** only runs on the Owner's series.

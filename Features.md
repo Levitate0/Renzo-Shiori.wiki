@@ -63,7 +63,9 @@ On a series page:
 
 Sources without a "latest" listing show their "popular" list instead. Opening a title shows **View Source**, **Read** (a preview that stores nothing) and **Add to Library**.
 
-### Add Series *(Manager+)*
+### Add Series *(every account, 1.6.35+)*
+
+Every account adds to **its own library**: the series goes in that account's folder, and an add never merges into a series in someone else's library. (Before 1.6.35, Manager and up.)
 
 **Add Series** (Library page) is a two-step wizard:
 
