@@ -59,6 +59,7 @@ On a series page:
 
 - Pick one source, or all.
 - Filter by **Tags**. Click a tag once to require it, again to exclude it, and a third time to clear it.
+- **Save as default** *(1.6.37+)*, at the bottom of the Tags list, saves the current source and tags as your account's default filters. Each new session starts from them, and **Use default** brings them back. Saving with nothing selected clears the default. Renzo Hub uses the same default.
 - Search the full catalogue. Results from the cache appear at once, and a live search across your sources fills in the rest.
 
 Sources without a "latest" listing show their "popular" list instead. Opening a title shows **View Source**, **Read** (a preview that stores nothing) and **Add to Library**.
@@ -413,7 +414,7 @@ Series are labelled **18+** automatically from their tags and their sources' tag
 The **18+ Hidden / 18+ Shown** toggle, in the account menu and on the Library and Browse pages, hides labelled series in:
 
 - the Library, including its filters and counts
-- Browse, including the spotlight, tags and details
+- Browse, including the spotlight, tags and details. Adult tags you picked are also not applied or shown until 18+ is shown again (1.6.37+).
 
 It is **on (hidden) by default**, and remembered **per browser**, not per account. It does not filter Updates, History, the series page, the reader, search results in Add Series, OPDS or MCP.
 
