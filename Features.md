@@ -217,7 +217,7 @@ Download speed and width are set in [Configuration → Downloads](Configuration#
 
 ### Files
 
-Chapters are saved as `.cbz` with a `ComicInfo.xml` inside, in the series folder, next to `cover.jpg` and `renzo.json`. See [Configuration → Files in the library](Configuration#files-in-the-library).
+Chapters are saved as `.cbz` with a `ComicInfo.xml` inside, in the series folder, next to `cover.jpg` and `renzo.json`. A name that would be longer than the 255-byte limit for one file or folder name is shortened on disk (series title first, then chapter title; the chapter number is never cut). The database, the app and `ComicInfo.xml` keep the full title. See [Configuration → Files in the library](Configuration#files-in-the-library).
 
 ---
 
@@ -264,7 +264,7 @@ When a chapter is streamed and more than one source has it, **Switch source** in
 
 ### Progress, bookmarks and offline
 
-- **Reading progress** is saved as you read. It is stored per user in the series' `renzo.json`, not in the database, so it survives a database loss and travels with the files.
+- **Reading progress** is saved as you read. It is stored per user in the series' `renzo.json`, not in the database, so it survives a database loss and travels with the files. A series with nothing downloaded yet gets its folder created for this, as long as the library storage is mounted; while it isn't, progress is not saved rather than written to the wrong place.
 - **Bookmarks** are per chapter.
 - If a page fails, tap it to retry; continuous mode retries three times on its own.
 - For offline reading on a phone, tablet, TV or PC, use [Renzo Hub](https://github.com/Levitate0/Renzo-Hub).
