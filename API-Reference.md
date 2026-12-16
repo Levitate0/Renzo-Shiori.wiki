@@ -133,7 +133,7 @@ OPDS and MCP don't use tokens. Each user has a long random **secret path**, show
 | GET | `/api/serie/updates` | user | The Updates feed: new chapters and new series. | `start`, `count`, `viewAll` |
 | GET | `/api/serie/history` | user | Reading history. | `start`, `count`, `viewAll` |
 | GET | `/api/serie/release-heads` | user | Latest chapter per series since a time, used for new-chapter notifications. | `since` (ISO-8601), `viewAll` |
-| GET | `/api/serie/latest` | user | Browse: the cached catalogue of the latest series across sources. | `start`, `count`, `sourceId`, `keyword`, `genre[]`, `excludeGenre[]`, `viewAll` |
+| GET | `/api/serie/latest` | user | Browse: the cached catalogue of the latest series across sources. | `start`, `count`, `sourceId`, `keyword`, `genre[]`, `excludeGenre[]`, `excludeStatus[]` (status numbers to hide, 1.6.41+), `viewAll` |
 | GET | `/api/serie/latest/genres` | user | Genre counts for the Browse filter. | |
 | GET | `/api/serie/match/{providerId}` | user, own library | Chapter-matching data for a source link. | |
 | POST | `/api/serie/match` | Manager, own library | Save a chapter match. | body `ProviderMatchDto` |

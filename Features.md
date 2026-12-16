@@ -59,7 +59,8 @@ On a series page:
 
 - Pick one source, or all.
 - Filter by **Tags**. Click a tag once to require it, again to exclude it, and a third time to clear it.
-- **Save as default** *(1.6.37+)*, at the bottom of the Tags list, saves the current source and tags as your account's default filters. Each new session starts from them, and **Use default** brings them back. Saving with nothing selected clears the default. Renzo Hub uses the same default.
+- Filter by **Status** *(1.6.41+)*. Untick a status, for example Cancelled or Completed, to hide series with it. The badge shows how many are hidden, and **Show all** brings them back.
+- **Save as default** *(1.6.37+)*, at the bottom of the Tags list, saves the current source, tags and hidden statuses as your account's default filters. Each new session starts from them, and **Use default** brings them back. Saving with nothing selected clears the default. Renzo Hub uses the same default.
 - Search the full catalogue. Results from the cache appear at once, and a live search across your sources fills in the rest.
 
 Sources without a "latest" listing show their "popular" list instead. Opening a title shows **View Source**, **Read** (a preview that stores nothing) and **Add to Library**.
