@@ -69,7 +69,7 @@ Sources without a "latest" listing show their "popular" list instead. Opening a 
 
 Every account adds to **its own library**: the series goes in that account's folder, and an add never merges into a series in someone else's library. (Before 1.6.35, Manager and up.)
 
-**Same series, several accounts (1.6.36+).** Each account has its own copy of the series: its own sources and source order, categories, collections and read progress. Downloads are shared. When another account already has the exact chapter from the same source, it is hard-linked into this account's folder rather than downloaded again. It is stored once on disk, and deleting it for one account leaves the other's copy. A chapter is shared only once this account's own source lists its pages, so a paid chapter one account bought never unlocks for another.
+**Same series, several accounts (1.6.36+).** Each account has its own copy of the series: its own sources and source order, categories, collections and read progress. Downloads are shared. When another account already has the exact chapter from the same source, it is hard-linked into this account's folder rather than downloaded again. It is stored once on disk, and deleting it for one account leaves the other's copy. A chapter is shared only once this account's own source lists its pages, so a paid chapter one account bought never unlocks for another. Since 1.6.43 a copy only comes from an account at the same level or higher (the owner never takes a regular account's file), and only when it has the number of pages the source lists for that chapter.
 
 **Add Series** (Library page) is a two-step wizard:
 
@@ -77,7 +77,8 @@ Every account adds to **its own library**: the series goes in that account's fol
 2. **Confirm:** tick the sources to track the series from. Each shows how many chapters it has, its highest chapter, and how many are decimals. Then, per source, choose:
    - **Permanent Source:** see [Permanent and temporary sources](#permanent-and-temporary-sources)
    - **Use as Cover / Title / Status:** which source supplies that metadata
-   - under **More options**, the storage path and category
+
+   The folder and category are picked automatically (the category comes from the title source's type).
 
 A starting chapter (**After Ch.**) on each source sets where downloading begins. Earlier chapters are not downloaded unless you use **Download all**.
 
