@@ -399,7 +399,9 @@ With authentication on:
 
 ### First-time tour
 
-Each account gets a short walkthrough on first sign-in. Replay it from the account menu with **Take a tour**.
+Each account gets a guided tour on first sign-in. It opens every page in turn (Library, a series, the reader, Updates, History, Browse, Queue, Status, Sources, Users, Account, Appearance, Server settings) and spotlights each page's buttons with a short explanation. Pages an account can't open are skipped.
+
+While the tour runs, every page shows **placeholder data**: example series, sources, chapters, covers and users. Your real library is hidden and nothing you click is saved. It is put back when the tour ends. Replay it from the account menu with **Take a tour**. Raising the tour version (`ONBOARDING_VERSION` in `lib/utils/onboarding.ts`) shows it to every account again.
 
 ---
 
