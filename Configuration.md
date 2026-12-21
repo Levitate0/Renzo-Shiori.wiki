@@ -139,9 +139,6 @@ The file lives in the config directory. Edit it while the container is stopped, 
 | `Authentication:SessionExpirationHours` / `RememberMeExpirationDays` | `24` / `90` | Seed values for the matching settings. |
 | `FirstTimeSettings:*` | see above | Seeds every server setting on first start. |
 | `JwtSecret` | generated | Signing key for sign-in tokens. Generated on first start; never share it. Changing it signs everyone out. |
-| `Scrobbling:ProxyUrl` | an external auth broker | Where AniList and MyAnimeList sign-in is brokered. Set it to `http://127.0.0.1:5050` to use the helper bundled in the container with your own app credentials; see [Tracker OAuth](#tracker-oauth-anilist-and-myanimelist). |
-| `Scrobbling:LocalProxyUrl` | `http://127.0.0.1:5050` | The bundled OAuth helper. Browser callbacks to `/oauth/*` are forwarded here. |
-| `Scrobbling:Proxy:InstanceKey` | generated | Identifies this server to the OAuth broker. |
 | `Scrobbling:MangaDex:ClientId` / `ClientSecret` / `ApiKey` | none | Optional server-wide MangaDex API client. |
 | `SourceIdFollow` | `log` | When an extension update changes a source's internal ID: `log` only reports what would be re-pointed; `apply` re-points library rows to the new ID automatically. See [Features → Source moves](Features#source-domain-and-id-changes). |
 | `FallbackReadState` | `false` | OPDS read-state compatibility switch for some readers. |
@@ -153,106 +150,23 @@ The file lives in the config directory. Edit it while the container is stopped, 
 
 ### Tracker OAuth (AniList and MyAnimeList)
 
-AniList and MyAnimeList sign-in goes through an OAuth broker at `Scrobbling:ProxyUrl`. The container also includes its own helper on `127.0.0.1:5050`. To use it with your own provider apps:
+Since 1.6.45 there is nothing to set up. AniList and MyAnimeList are signed in to
+directly by your server with public clients that have no secret (AniList's
+implicit grant, and a MyAnimeList "other" app with PKCE), the way Suwayomi and
+Mihon do it. No broker holds your tokens.
 
-1. Register an API client with each provider:
-   - AniList: *Settings → Developer*
-   - MyAnimeList: *API config*
-2. Set each client's redirect URI to your public address:
-   ```
-   https://manga.example.com/oauth/anilist/callback
-   https://manga.example.com/oauth/myanimelist/callback
-   ```
-3. Give the container the credentials and point the backend at the bundled helper:
-   ```yaml
-   environment:
-     - Scrobbling__ProxyUrl=http://127.0.0.1:5050
-     - ProviderCredentials__AniList__ClientId=<your client id>
-     - ProviderCredentials__AniList__ClientSecret=<your client secret>
-     - ProviderCredentials__MyAnimeList__ClientId=<your client id>
-     - ProviderCredentials__MyAnimeList__ClientSecret=<your client secret>
-   ```
-   The helper also accepts `PROXY_ANILIST_CLIENT_ID` / `PROXY_ANILIST_CLIENT_SECRET` and the matching `PROXY_MYANIMELIST_*` names. Those take priority over the `ProviderCredentials__*` forms.
-4. Open the web UI through that public address when linking. The redirect URI is built from the address the browser is using.
+Both providers return the browser to one fixed page,
+`https://renzo-ecosystem.levitatemedia.top/oauth/`. That page runs only in the
+browser: it shows which server the sign-in belongs to, and on **Continue** sends it
+to that server's `GET /api/scrobbler/oauth/return`, which stores the tokens for the
+user who pressed Connect. The app or web page notices within a few seconds.
 
-The helper keeps OAuth state in memory only, for 15 minutes, and writes nothing to disk. Kitsu and MangaDex don't use it: users sign in to those directly from **Account → Trackers**.
-
-### Logs
-
-Logs go to `<config>/logs/log-YYYYMMDD.txt`. A new file starts each day, and 30 files are kept. The default level is `Information`, with `Microsoft` and `System` at `Warning`. To get more detail from one area, raise its level in `appsettings.json`:
-
-```json
-"Serilog": {
-  "MinimumLevel": {
-    "Default": "Information",
-    "Override": { "Microsoft": "Warning", "System": "Warning" }
-  }
-}
-```
-
-The extension sidecar's own output goes to `renzo-sidecar-jvm.log` in the system temp folder (`/tmp` in the container). The previous run is kept as `.prev`.
-
----
-
-## Environment variables
-
-### Paths
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `RENZO_DATADIR` | `/config` in Docker | Config directory. |
-| `RENZO_STORAGEDIR` | `/series` in Docker | Library root. Applied on every start, **only if the directory exists**. |
-| `RENZO_IMPORTDIR` | `/import` in Docker | Import folder. Applied only if the directory exists. |
-
-### Container
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `PUID` / `PGID` | `99` / `100` | User and group the server runs as. On start, the entrypoint changes the owner of anything in `/config` not already `PUID:PGID` and makes sure that user can read and write it. It never loosens or narrows other permissions. |
-| `UMASK` | unset | Optional umask for files the server creates, for example `002` for group-writable files. |
-| `TZ` | container default | Time zone. |
-
-### Container and sidecar
-
-The extension engine runs as a separate JVM process (the *sidecar*), started and watched by the server. These variables tune it. The image defaults are chosen to fit together inside a 16 GB container; see [Installation → Memory and process limits](Installation#memory-and-process-limits-and-why-they-matter).
-
-| Variable | Code default | Image default | Meaning |
-|---|---|---|---|
-| `RENZO_SIDECAR_THREADS` | 16 | 48 | Sidecar worker threads. Downloads, the reader and background jobs all share them. |
-| `RENZO_SIDECAR_PER_SITE` | max(4, threads ÷ 6) | (8) | Concurrent calls to one site, so one slow site can't take every worker. |
-| `RENZO_SIDECAR_CALL_TIMEOUT_S` | 110 | | Hard limit on one source call, in seconds. |
-| `RENZO_SIDECAR_XMX` | `1500m` | `1500m` | JVM maximum heap. |
-| `RENZO_KCEF_MAX_LIVE` | 4 (2–64) | 4 | Embedded Chromium browsers kept alive at once. Each costs about a dozen processes. |
-| `RENZO_KCEF_RENDERER_CEILING` | 40 | | Renderer processes at which the oldest idle ones are closed. `0` turns it off. |
-| `RENZO_SIDECAR_MAX_HELPERS` | 60 | 60 | Live Chromium helper processes at which the sidecar is recycled. `0` turns it off. |
-| `RENZO_SIDECAR_MAX_ZOMBIES` | 1000 | | Exited-but-unreaped helpers at which the sidecar is recycled. `0` turns it off. |
-| `RENZO_SIDECAR_WATCHDOG_SECONDS` | 15 | | Health check interval. `0` disables the watchdog. |
-| `RENZO_SIDECAR_WATCHDOG_PROBE_SECONDS` | 10 | | Timeout for one health check. |
-| `RENZO_SIDECAR_WATCHDOG_FAILURES` | 4 | | Failed health checks in a row before the sidecar is restarted. |
-| `RENZO_SIDECAR_WEDGED_SECONDS` | 300 | | How long every worker can be busy with nothing completing before the sidecar counts as stuck. |
-| `RENZO_SIDECAR_BROWSER_CANARY_MINUTES` | 10 | | How often the watchdog checks that the embedded browser can still run a script (it opens a blank page and evaluates `1+1`). No answer restarts the sidecar. `0` turns it off. |
-| `RENZO_SIDECAR_RECYCLE_HOURS` | 24 | | A sidecar up this long is restarted at the next moment no work is running on it, before its browser can wedge. `0` turns it off. |
-| `RENZO_CF_BUILTIN` | on | | Set to `0` to turn off the built-in Cloudflare solver and rely on FlareSolverr only. |
-| `RENZO_SIDECAR_NO_JCEF` | off | | Set to `1` to run without the embedded browser. Sources that need one will fail. |
-| `RENZO_SIDECAR_PORT` | 9834 | | Sidecar port, on `127.0.0.1`. |
-| `RENZO_SIDECAR_STATUS_PORT` | sidecar port + 1 | | Status listener for the watchdog, on `127.0.0.1`. |
-| `RENZO_SIDECAR_JAVA` | `java` | `java` | Java 21 executable. |
-| `RENZO_SIDECAR_JAR` | `sidecar/AndroidCompat-1.0-all.jar` | `/app/sidecar/AndroidCompat-1.0-all.jar` | Sidecar jar. |
-| `RENZO_ENJARIFY_DIR` | none | `/app/sidecar/enjarify` | The APK-to-jar converter used when installing extensions. |
-| `RENZO_PYTHON` | `python3` | | Python used to run that converter. |
-| `RENZO_SIDECAR_LDPATH` | empty | the JDK 21 amd64 `lib` folder | **Replaces** `LD_LIBRARY_PATH` for the JVM. |
-| `RENZO_SIDECAR_SECRET` | set by the server | | Don't set it. The server makes a new one each time it starts the sidecar and passes it to the JVM only. See [Architecture → The sidecar secret](Architecture#the-sidecar-secret). |
-| `DOTNET_GCHeapHardLimitPercent` | none | `0x32` (50%) | The .NET heap's share of the container memory limit. |
-
-### Tracker OAuth helper
-
-| Variable | Meaning |
-|---|---|
-| `ProviderCredentials__AniList__ClientId`, `__ClientSecret` | AniList API client for the bundled helper. |
-| `ProviderCredentials__MyAnimeList__ClientId`, `__ClientSecret` | MyAnimeList API client. |
-| `PROXY_ANILIST_CLIENT_ID`, `PROXY_ANILIST_CLIENT_SECRET`, `PROXY_MYANIMELIST_CLIENT_ID`, `PROXY_MYANIMELIST_CLIENT_SECRET` | Alternative names, which win over the above. |
-
-Use them together with `Scrobbling__ProxyUrl=http://127.0.0.1:5050`, as described above.
+- The return address comes from the request, so put the server behind HTTPS and
+  make sure `X-Forwarded-Proto` is trusted (see `ForwardedHeaders:KnownProxies`).
+- AniList tokens last a year and can't be refreshed; connect again when one expires.
+  MyAnimeList tokens refresh by themselves.
+- Connections made before 1.6.45 belong to the old apps. AniList keeps working until
+  its token expires; MyAnimeList needs connecting again once its token runs out.
 
 ---
 

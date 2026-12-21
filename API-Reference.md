@@ -337,6 +337,12 @@ Used by the first-run wizard and the import wizard to bring an existing library 
 | GET | `/api/system/version` | public | `version` and a `build` fingerprint that changes with every UI deploy. Web clients poll it and reload when it changes. |
 | GET | `/api/system/health` | Owner | System health report: engine, sidecar and resources. |
 
+## Tracker sign-in return
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | `/api/scrobbler/oauth/return` | public | Where the sign-in relay page sends the browser after AniList or MyAnimeList. Accepts only a one-time state this server issued from `POST /api/scrobbler/config/{provider}/authorize`, stores the tokens for the user who started it and shows a short "connected" page. The client polls `GET /api/scrobbler/callback/{provider}?state=…` until it answers 200. |
+
 ## Tracker OAuth callbacks: `/oauth`
 
 | Method | Route | Auth | Purpose |
