@@ -173,6 +173,7 @@ Each series has an ordered list of sources (see [Features → Sources and priori
 1. The highest-priority enabled source that lists the chapter is tried first.
 2. A source that keeps failing is **stepped down**: it ranks last for that series for 30 minutes, then 1 hour, 2 hours, up to 24 hours. A captcha steps it down for every series at once.
 3. When a chapter's retries on one source run out, it moves to the next source.
+4. When a source says the chapter must be bought, it moves straight to the next source that can open it (1.6.46+). For 12 hours that paid copy no longer makes lower sources wait, so a free copy elsewhere is downloaded.
 
 Files already downloaded are never deleted because a fallback happened.
 

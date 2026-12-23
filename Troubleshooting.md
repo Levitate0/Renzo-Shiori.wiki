@@ -163,7 +163,7 @@ Common reasons a chapter isn't downloading:
 | *Auto-download new chapters* is off | New chapters appear but never queue | Settings → Downloads |
 | The source keeps failing | `Stepped <Source> down … until … (<reason>, step-down #n)`, and the chapter moves to the next source | Check **Sources → Health**; consider [migrating](Features#source-migration) |
 | Retries exhausted on every source | `Max retries reached for chapter … Giving up; scans leave it alone for …` (backs off from 6 hours to 7 days) | Fix the cause, then **Queue → Retry all** |
-| Paid chapter, not owned | `… is locked on <source> (requires purchase) — not retrying.` | Buy it, then **Check purchases** on the series. With a site login, locked chapters are re-checked every 12 hours. |
+| Paid chapter, not owned | `… is locked on <source> (requires purchase) — not retrying.` | Nothing, if another source has it free: it moves there (1.6.46+). Otherwise buy it, then **Check purchases** on the series. With a site login, locked chapters are re-checked every 12 hours. |
 | The page list was only an ad banner, or no page was an image | `None of the N pages of chapter … is an image; not saving it` | Nothing; the next source is tried |
 | A source has delivered nothing for an hour | The rebalancer moves its waiting chapters to sources that are delivering | Nothing |
 
