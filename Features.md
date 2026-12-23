@@ -32,6 +32,10 @@ Series are filed into category folders on disk: **Manga, Manhwa, Manhua, Comic, 
 
 A series is only moved automatically on a confident signal. To change one by hand, open the series, then **⋯ → Category**. This moves its folder. The Owner can drag categories into any order, either in the same picker or under **Settings → Storage**. The library uses that order too.
 
+### Selecting chapters
+
+On a series page, **Select** turns on multi-select for bulk actions: download, mark read or unread, delete downloads. You can also **press and hold a chapter** for about half a second (touch or mouse) to turn select mode on with that chapter selected (1.6.49+). While selecting, tap a chapter, or hold it, to add or remove it. Shift-click selects a range.
+
 ### Collections
 
 Collections are your own named lists, independent of categories. On a series page, press **Collect** to tick the collections it belongs to, or create a new one. A collection can have one level of sub-collections, for example for alternative names. Reorder collections by dragging or with the arrow keys.
