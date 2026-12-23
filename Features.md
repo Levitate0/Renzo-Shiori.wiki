@@ -136,11 +136,15 @@ The **Default priority order** tab holds your personal ranking of all your sourc
 
 ### Upgrades: re-downloading from a better source
 
-With **re-download on upgrade** on (or **Prioritize Free** on a series), when a higher-priority source has a chapter you already downloaded from a lower one, the chapter is downloaded again from the better source. The old file stays until the new one has landed, and then the better copy is kept. Upgrades are considered:
+**Re-download from the top source** is on by default (1.6.47+). The server owner can turn it off for everyone under **Server Settings → Downloads**, because it uses the server's storage and bandwidth. While the owner's switch is on, each user can turn it off for their own series on this tab.
+
+With it on (or **Prioritize Free** on a series), when a higher-priority source has a chapter you already downloaded from a lower one, the chapter is downloaded again from the better source. The old file stays until the new one has landed, and then the better copy is kept. Upgrades are considered:
 
 - when you change a series' order
 - when you add a source to a series
 - when a scan finds a chapter on a higher source
+- when a scan sees a paid chapter on a higher source become free
+- once a day, for any upgrade the scans missed
 - when you press **Apply to All Series**
 
 Paid chapters are skipped unless you have a login on that site.
