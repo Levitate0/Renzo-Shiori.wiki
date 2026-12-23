@@ -156,6 +156,8 @@ Paid chapters are skipped unless you have a login on that site. Chapters recentl
 
 A **permanent** source always keeps its own copy of each chapter. A **temporary** (non-permanent) source only fills gaps: it downloads chapters nobody else has a file for. Its copy is cleaned up once a better copy exists.
 
+By default a permanent copy is never replaced by a temporary source, even one higher in the priority order. The owner can change that with **Let the top source replace permanent copies** in Server Settings (1.6.50+, off by default). While it is on, every user, the owner included, gets a **Replace permanent copies** switch under Sources › Default Priority Order, on by default. With both on, a higher temporary source's copy replaces the permanent file for that user's series. So an owner can offer it to others and keep it off for their own account.
+
 ### Source health and alerts *(Manager+)*
 
 The **Health** tab rates every source your series use as **Working**, **Struggling**, **Not working** or **No activity**. For each source it shows:
