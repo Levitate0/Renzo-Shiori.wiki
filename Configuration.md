@@ -53,7 +53,7 @@ These three are **per user**. Every user sets their own under **Account > Conten
 |---|---|---|
 | Auto-download new chapters | on | Queue new chapters as they're found. With it off, chapter lists still update and chapters can still be read by streaming, but nothing is saved unless you ask, and automatic priority upgrades stop too. |
 | Re-download from the top source | on | When a chapter on disk came from a lower-priority source and a higher one has it free, download it again from the higher one and remove the old copy. Off stops it for every user; on lets each user choose for their own series (Sources → Default Priority Order). |
-| Let the top source replace permanent copies | off | Lets a re-download from a higher temporary source replace a permanent source's file. On offers a per-user **Replace permanent copies** switch (on by default) under Sources → Default Priority Order, so the owner can allow it for others and turn their own off. Needs the switch above. |
+| Let the top source replace permanent copies | off | Lets a re-download from a higher temporary source replace a permanent source's file. On offers every user a **Replace permanent copies** switch under Sources → Default Priority Order, off until they turn it on for their own series. Needs the switch above. |
 | Number of Simultaneous Downloads | 10 | How many chapters download at once. |
 | Downloads Per Source | 3 | How many of those may come from the same source, so one site is never hammered and one slow site can't block the rest. |
 | Pages In Parallel (per chapter) | 5 | Pages fetched at once within one chapter. |
