@@ -131,8 +131,7 @@ The **Default priority order** tab holds your personal ranking of all your sourc
 - **Apply** saves the ranking.
 - **Apply to All Series** also:
   - re-orders every series in your library to match;
-  - turns on **re-download on upgrade** for your account;
-  - adopts any series on the server that has no owner into your library.
+    - adopts any series on the server that has no owner into your library.
 
 ### Upgrades: re-downloading from a better source
 
@@ -144,10 +143,10 @@ With it on (or **Prioritize Free** on a series), when a higher-priority source h
 - when you add a source to a series
 - when a scan finds a chapter on a higher source
 - when a scan sees a paid chapter on a higher source become free
-- once a day, for any upgrade the scans missed
+- once a day, for any upgrade the scans missed (low priority, at most 50 per source per day)
 - when you press **Apply to All Series**
 
-Paid chapters are skipped unless you have a login on that site.
+Paid chapters are skipped unless you have a login on that site. Chapters recently found paid or given up on wait out their backoff. A copy held by a **permanent** source is never replaced by a temporary source's copy.
 
 ### Permanent and temporary sources
 
